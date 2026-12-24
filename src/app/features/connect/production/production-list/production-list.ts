@@ -1,28 +1,16 @@
-import {
-  Component,
-  computed,
-  DestroyRef,
-  ElementRef,
-  inject,
-  input,
-  OnInit,
-  signal,
-  ViewChild,
-} from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, inject, input, OnInit, signal, ViewChild } from '@angular/core';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
+import { DropdownOption, DropdownResolver, GlobalTable, GridActionEvent }
+  from '../../../../shared/components/global-table/global-table';
 import {
-  DropdownOption,
-  DropdownResolver,
-  GlobalTable,
-  GridActionEvent,
-} from '../../../../shared/components/global-table/global-table';
-import {
-  ProductionGridItem, ProductionProcessOption, CreateProductionRequest, CreateProductionAuditRequest
-} from '../../../../core/interface/production.models';
+  ProductionGridItem, ProductionProcessOption, CreateProductionRequest,
+  CreateProductionAuditRequest, ProductionDetailsResponse
+}
+  from '../../../../core/interface/production.models';
 import { ProductionService } from '../../../../core/services/production.service';
 import { FormsModule } from '@angular/forms';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -43,30 +31,15 @@ import { MiscellaneousOption } from '../../../../core/interface/miscellaneous.mo
 @Component({
   selector: 'app-production-list',
   standalone: true,
-  imports: [
-    GlobalTable,
-    FormsModule,
-    ButtonModule,
-    ToastModule,
-    ConfirmDialogModule,
-    TooltipModule,
-    SelectModule,
-    InputTextModule,
-    DatePickerModule,
-    InputNumberModule,
-    TextareaModule,
-    DatePipe,
-    DialogModule,
-    SelectModule,
-    FormsModule,
-    CommonModule
-  ],
+  imports: [GlobalTable, FormsModule, ButtonModule, ToastModule, ConfirmDialogModule,
+    TooltipModule, SelectModule, InputTextModule, DatePickerModule, InputNumberModule,
+    TextareaModule, DatePipe, DialogModule, SelectModule, FormsModule, CommonModule],
   providers: [MessageService, ConfirmationService],
   templateUrl: './production-list.html',
   styleUrl: './production-list.scss',
 })
+
 export class ProductionList implements OnInit {
-  // Dependencies
   private readonly productionService = inject(ProductionService);
   private readonly capaService = inject(CapaApiService);
   private readonly clientAssignService = inject(ClientAssignService);
@@ -76,17 +49,11 @@ export class ProductionList implements OnInit {
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
 
-  // Reuse your existing capaService injection
-
-  // Dropdown Loading
   readonly isProcessLoading = signal(false);
   readonly isSubProcessLoading = signal(false);
   readonly isActivityLoading = signal(false);
-
-  // Process State
   readonly isProcessLocked = signal(false);
 
-  // Timer State
   readonly isTimerStarted = signal(false);
   readonly isPaused = signal(false);
   readonly isSaving = signal(false);
@@ -103,62 +70,41 @@ export class ProductionList implements OnInit {
   private timerId: ReturnType<typeof setInterval> | null = null;
   private accumulatedMilliseconds = 0;
   private runningSince: number | null = null;
-
   private subProcessRequest?: Subscription;
   private activityRequest?: Subscription;
 
-  // ==================== Audit Section ====================
-
   readonly isAuditVisible = signal(false);
   readonly isAuditExpanded = signal(true);
-
-  readonly selectedProductionId = signal<number | null>(null);
-
   readonly isAuditSaving = signal(false);
   readonly isAuditPaused = signal(false);
   readonly isAuditTimerStarted = signal(false);
-
-  // ==================== Miscellaneous Dropdowns ====================
   readonly productionStatusOptions = signal<MiscellaneousOption[]>([]);
   readonly pauseCommentOptions = signal<MiscellaneousOption[]>([]);
   readonly isStatusLoading = signal(false);
   readonly isPauseCommentsLoading = signal(false);
 
-  // ==================== Pause Dialog ====================
   readonly pauseDialogVisible = signal(false);
   readonly pauseTarget = signal<'production' | 'audit'>('production');
   readonly selectedPauseComment = signal<string | null>(null);
   readonly pauseSubmitted = signal(false);
-
-  // ==================== Selected Pause Comments ====================
   readonly productionPauseComments = signal<string | null>(null);
   readonly auditPauseComments = signal<string | null>(null);
-
   readonly selectedAuditProductionId = signal<number | null>(null);
 
   @ViewChild('auditSection')
   private auditSection?: ElementRef<HTMLElement>;
-
-  // Dropdowns - API integration later
+  bdmOptions: DropdownOption[] = [];
   errorOptions: DropdownOption[] = [];
   readonly auditErrorOptions = signal<MiscellaneousOption[]>([]);
   readonly auditStatusOptions = signal<MiscellaneousOption[]>([]);
   readonly isAuditDropdownLoading = signal(false);
-
-  // Audit Form
+  readonly isEditMode = signal(false);
+  readonly isEditLoading = signal(false);
+  readonly selectedProductionId = signal<number | null>(null);
+  readonly editProductionDetails =
+    signal<ProductionDetailsResponse | null>(null);
   auditForm = this.getInitialAuditForm();
 
-  private getInitialAuditForm() {
-    return {
-      error: null as string | number | null,
-      errorCount: null as number | null,
-      issueDescription: '',
-      auditStatus: null as string | number | null,
-      startTime: null as Date | null,
-    };
-  }
-
-  // Global Table
   @ViewChild(GlobalTable) grid?: GlobalTable<ProductionGridItem>;
 
   ngOnInit(): void {
@@ -169,6 +115,17 @@ export class ProductionList implements OnInit {
       this.clearAuditTimer();
     });
     this.loadProductionStatuses();
+  }
+
+  private getInitialAuditForm() {
+    return {
+      error: null as string | number | null,
+      errorCount: null as number | null,
+      issueDescription: '',
+      auditStatus: null as string | number | null,
+      startTime: null as Date | null,
+      endTime: null as Date | null
+    };
   }
 
   loadProductionStatuses(): void {
@@ -232,32 +189,21 @@ export class ProductionList implements OnInit {
     }
 
     this.form.process = processId;
-
     this.form.subProcess = null;
     this.form.activityId = null;
-
     this.subProcessOptions = [];
     this.activityOptions = [];
-
-    // Lock selected Process
     this.isProcessLocked.set(true);
-
-    // Capture Start Time and start timer
     this.startTimer();
-
-    // Load Subprocess using Process PSID
     this.loadSubProcesses(selectedProcess.psid);
   }
 
   loadSubProcesses(psid: number): void {
     this.subProcessRequest?.unsubscribe();
     this.activityRequest?.unsubscribe();
-
     this.subProcessOptions = [];
     this.activityOptions = [];
-
     this.isSubProcessLoading.set(true);
-
     this.subProcessRequest = this.capaService
       .getSubprocesses(this.clientId(), psid)
       .pipe(
@@ -274,26 +220,23 @@ export class ProductionList implements OnInit {
       });
   }
 
+  readonly showAuditDetails = computed(() =>
+    this.isAuditVisible() || this.isEditMode()
+  );
+
   onSubProcessChange(subProcessId: number | null): void {
     this.activityRequest?.unsubscribe();
-
     this.form.subProcess = subProcessId;
     this.form.activityId = null;
     this.activityOptions = [];
-
     if (!subProcessId || !this.form.process) return;
-
-    // SPLI does not have Activity dropdown
     if (this.clientId() === 6) return;
-
     this.loadActivities(Number(this.form.process), subProcessId);
   }
 
   loadActivities(processId: number, subProcessId: number): void {
     this.activityRequest?.unsubscribe();
-
     this.isActivityLoading.set(true);
-
     this.activityRequest = this.capaService
       .getActivities(this.clientId(), processId, subProcessId)
       .pipe(
@@ -312,9 +255,8 @@ export class ProductionList implements OnInit {
 
   private loadAuditDropdowns(): void {
     if (
-      this.isAuditDropdownLoading() || ( this.auditErrorOptions().length > 0 &&
-        this.auditStatusOptions().length > 0)) 
-    {
+      this.isAuditDropdownLoading() || (this.auditErrorOptions().length > 0 &&
+        this.auditStatusOptions().length > 0)) {
       return;
     }
 
@@ -356,24 +298,18 @@ export class ProductionList implements OnInit {
 
   private startTimer(): void {
     if (this.isTimerStarted()) return;
-
     this.clearTimer();
-
     this.form.startTime = new Date();
-
     this.accumulatedMilliseconds = 0;
     this.runningSince = performance.now();
-
     this.elapsedSeconds.set(0);
     this.isTimerStarted.set(true);
     this.isPaused.set(false);
-
     this.runTimer();
   }
 
   private runTimer(): void {
     this.clearTimer();
-
     this.timerId = setInterval(() => {
       this.updateTimer();
     }, 1000);
@@ -382,9 +318,7 @@ export class ProductionList implements OnInit {
   private updateTimer(): void {
     const runningMilliseconds =
       this.runningSince !== null ? performance.now() - this.runningSince : 0;
-
     const totalMilliseconds = this.accumulatedMilliseconds + runningMilliseconds;
-
     this.elapsedSeconds.set(Math.floor(totalMilliseconds / 1000));
   }
 
@@ -392,23 +326,17 @@ export class ProductionList implements OnInit {
     if (!this.isTimerStarted()) return;
 
     if (this.isPaused()) {
-      // Resume
       this.runningSince = performance.now();
-
       this.isPaused.set(false);
-
       this.runTimer();
     } else {
-      // Pause
       if (this.runningSince !== null) {
         this.accumulatedMilliseconds += performance.now() - this.runningSince;
       }
 
       this.runningSince = null;
-
       this.clearTimer();
       this.updateTimer();
-
       this.isPaused.set(true);
     }
   }
@@ -424,18 +352,15 @@ export class ProductionList implements OnInit {
     this.isAuditExpanded.update((value) => !value);
   }
 
-  // ==================== Grid Actions ====================
-
   onAction(event: GridActionEvent<Record<string, any>>): void {
     const row = event.row as ProductionGridItem;
-
     switch (event.method) {
       case 'auditProduction':
         this.auditProduction(row);
         break;
 
       case 'editProduction':
-        // API integration later
+        this.editProduction(event.row);
         break;
 
       case 'deleteProduction':
@@ -458,6 +383,323 @@ export class ProductionList implements OnInit {
           life: 1000,
         });
     }
+  }
+
+  editProduction(row: Record<string, any>): void {
+    const productionId = Number(
+      row['productionId'] ??
+      row['productionid'] ??
+      row['referenceId'] ??
+      row['referenceid']
+    );
+
+    if (!Number.isSafeInteger(productionId) || productionId <= 0) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Invalid Production',
+        detail: 'Production ID is unavailable.'
+      });
+      return;
+    }
+
+    if (this.isEditLoading() || this.isSaving() || this.isAuditSaving()) {
+      return;
+    }
+
+    if ((this.isTimerStarted() && !this.isEditMode()) || this.isAuditTimerStarted()) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Task In Progress',
+        detail: 'Please save or cancel the current task before editing.'
+      });
+      return;
+    }
+
+    this.isEditLoading.set(true);
+    this.productionService.getById(productionId)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isEditLoading.set(false))
+      )
+      .subscribe({
+        next: response => {
+          if (!response.success || !response.data) {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Load Failed',
+              detail: response.message ||
+                'Unable to load production details.'
+            });
+            return;
+          }
+
+          if (!response.data.canEdit) {
+            this.messageService.add({
+              severity: 'warn',
+              summary: 'Access Restricted',
+              detail: 'You do not have permission to edit this record.'
+            });
+            return;
+          }
+
+          this.populateEditDetails(response.data);
+        },
+        error: (error: HttpErrorResponse) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Load Failed',
+            detail: error.error?.message ||
+              'Unable to load production details.'
+          });
+        }
+      });
+  }
+
+  private populateEditDetails(data: ProductionDetailsResponse): void {
+    this.clearTimer();
+    this.clearAuditTimer();
+    this.isTimerStarted.set(false);
+    this.isAuditTimerStarted.set(false);
+    this.isPaused.set(false);
+    this.isAuditPaused.set(false);
+    this.form = this.getInitialForm();
+    this.auditForm = this.getInitialAuditForm();
+    this.selectedProductionId.set(data.productionId);
+    this.editProductionDetails.set(data);
+    this.isEditMode.set(true);
+    this.isAuditVisible.set(false);
+    this.isFormExpanded.set(true);
+    this.isAuditExpanded.set(true);
+    this.isProcessLocked.set(true);
+    this.form.receivedDate = data.receivedDate
+      ? new Date(data.receivedDate)
+      : null;
+    this.form.clientName = data.clientName ?? '';
+
+    const isSpli = this.clientId() === 6;
+
+    this.form.reference = isSpli
+      ? ''
+      : data.reference ?? '';
+
+    this.form.bdm = isSpli
+      ? data.bdm ?? null
+      : null;
+
+    this.form.estimatedPayroll = isSpli
+      ? data.estimatedPayroll ?? null
+      : null;
+
+    this.form.count = data.count ?? 1;
+    this.form.status = data.status ?? null;
+    this.form.comments = data.processComments ?? '';
+
+    this.form.startTime = this.parseApiTime(data.startTime, data.processedDate);
+    this.form.endTime = this.parseApiTime(data.endTime, data.processedDate);
+    this.elapsedSeconds.set(this.parseDurationToSeconds(data.processTime));
+    this.productionPauseComments.set(data.pauseComments ?? null);
+    this.auditForm.error = data.auditError ?? null;
+    this.auditForm.errorCount = data.auditErrorCount ?? null;
+    this.auditForm.issueDescription = data.issueDescription ?? '';
+    this.auditForm.auditStatus = data.auditStatus ?? null;
+    this.auditForm.startTime = this.parseApiTime(data.qcStart, data.auditDate);
+    this.auditForm.endTime = this.parseApiTime(data.qcEnd, data.auditDate);
+    this.auditElapsedSeconds.set(this.parseDurationToSeconds(data.auditTime));
+    this.auditPauseComments.set(data.auditPauseComments ?? null);
+    this.loadAuditDropdowns();
+    this.loadEditProductionDropdowns(data);
+    requestAnimationFrame(() => {
+      document.getElementById('production-add-panel')
+        ?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start'
+        });
+    });
+  }
+
+  private parseApiTime(time: string | null | undefined,
+    date: string | null | undefined
+  ): Date | null {
+
+    if (!time) return null;
+
+    const match = /^(\d{1,2}):(\d{2}):(\d{2})(?:\s*(AM|PM))?$/i
+      .exec(time.trim());
+
+    if (!match) return null;
+
+    let hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    const seconds = Number(match[3]);
+    const period = match[4]?.toUpperCase();
+
+    if (minutes > 59 || seconds > 59) {
+      return null;
+    }
+
+    if (period) {
+      if (hours < 1 || hours > 12) {
+        return null;
+      }
+      hours = hours % 12;
+      if (period === 'PM') {
+        hours += 12;
+      }
+    } else if (hours > 23) {
+      return null;
+    }
+
+    const result = date ? new Date(date) : new Date();
+    if (Number.isNaN(result.getTime())) {
+      return null;
+    }
+    result.setHours(hours, minutes, seconds, 0);
+    return result;
+  }
+
+  private parseDurationToSeconds(
+    duration: string | null | undefined
+  ): number {
+    if (!duration) return 0;
+    const match = /^(\d+):([0-5]\d):([0-5]\d)$/
+      .exec(duration.trim());
+
+    if (!match) return 0;
+    const hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    const seconds = Number(match[3]);
+    return (hours * 3600) + (minutes * 60) + seconds;
+  }
+
+  private loadEditProductionDropdowns(
+    data: ProductionDetailsResponse
+  ): void {
+    const clientId = data.clientId;
+    this.isProcessLoading.set(true);
+    this.isSubProcessLoading.set(true);
+    this.isActivityLoading.set(clientId !== 6);
+
+    this.capaService.getProcesses(clientId)
+      .pipe(
+        switchMap(processes => {
+          this.processOptions = processes;
+          const selectedProcess = processes.find(
+            item => String(item.value) === String(data.process)
+          );
+          this.form.process = selectedProcess?.value ?? null;
+
+          if (!selectedProcess?.psid) {
+            throw new Error('Saved process is unavailable.');
+          }
+
+          return this.capaService.getSubprocesses(
+            clientId,
+            selectedProcess.psid
+          );
+        }),
+
+        switchMap(subProcesses => {
+          this.subProcessOptions = subProcesses;
+
+          const selectedSubProcess = subProcesses.find(
+            item => String(item.value) === String(data.subProcess)
+          );
+          this.form.subProcess = selectedSubProcess?.value ?? null;
+          if (!selectedSubProcess) {
+            throw new Error('Saved subprocess is unavailable.');
+          }
+
+          // SPLI does not have Activity
+          if (clientId === 6) {
+
+            this.form.activityId = null;
+            this.form.agencyId = data.agencyId;
+
+            return of([]);
+          }
+
+          return this.capaService.getActivities(
+            clientId,
+            Number(this.form.process),
+            Number(this.form.subProcess)
+          );
+        }),
+
+        takeUntilDestroyed(this.destroyRef),
+
+        finalize(() => {
+          this.isProcessLoading.set(false);
+          this.isSubProcessLoading.set(false);
+          this.isActivityLoading.set(false);
+        })
+
+      )
+      .subscribe({
+        next: activities => {
+
+          this.activityOptions = activities;
+
+          if (clientId !== 6) {
+
+            const selectedActivity = activities.find(
+              item => String(item.value) === String(data.activityId)
+            );
+
+            this.form.activityId = selectedActivity?.value ?? null;
+
+            if (data.activityId && !selectedActivity) {
+              this.messageService.add({
+                severity: 'warn',
+                summary: 'Activity Unavailable',
+                detail: 'The saved activity is unavailable in the active dropdown options.'
+              });
+            }
+          }
+        },
+
+        error: (error: any) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Dropdown Load Failed',
+            detail: error.error?.message ||
+              error.message ||
+              'Unable to load production dropdowns.'
+          });
+        }
+      });
+  }
+
+  cancelEdit(): void {
+
+    if (this.isSaving() || this.isAuditSaving() ||
+      this.isEditLoading() || this.isProcessLoading() ||
+      this.isSubProcessLoading() || this.isActivityLoading()) {
+      return;
+    }
+
+    // Reset edit state
+    this.isEditMode.set(false);
+    this.selectedProductionId.set(null);
+    this.editProductionDetails.set(null);
+
+    // Reset Production form and timer
+    this.resetForm();
+    this.productionPauseComments.set(null);
+
+    // Reset Audit form and timer
+    this.resetAuditTimer();
+    this.auditForm = this.getInitialAuditForm();
+    this.auditPauseComments.set(null);
+    this.selectedAuditProductionId.set(null);
+
+    // Reset pause dialog
+    this.closePauseDialog();
+    this.pauseTarget.set('production');
+
+    // Reset section visibility
+    this.isAuditVisible.set(false);
+    this.isAuditExpanded.set(true);
+    this.isFormExpanded.set(true);
   }
 
   auditProduction(row: ProductionGridItem): void {
@@ -500,7 +742,6 @@ export class ProductionList implements OnInit {
 
     this.resetAuditTimer();
 
-    this.selectedProductionId.set(productionId);
     this.auditForm = this.getInitialAuditForm();
 
     // Load Audit dropdowns
@@ -723,7 +964,7 @@ export class ProductionList implements OnInit {
 
   saveAudit(): void {
 
-    if (this.isAuditSaving()) {
+    if (this.isAuditSaving() || this.isEditMode()) {
       return;
     }
 
@@ -1085,10 +1326,13 @@ export class ProductionList implements OnInit {
       subProcess: null as number | string | null,
       activityId: null as number | string | null,
       agencyId: null as number | null,
+      endTime: null as Date | null,
 
       receivedDate: new Date() as Date | null,
       clientName: '',
       reference: '',
+      bdm: null as string | number | null,
+      estimatedPayroll: null as number | null,
 
       count: 1 as number | null,
       status: null as number | string | null,
@@ -1133,7 +1377,7 @@ export class ProductionList implements OnInit {
   // Save Production - API Integration Later
   saveProduction(): void {
 
-    if (this.isSaving() || this.isAuditVisible()) {
+    if (this.isSaving() || this.isAuditVisible() || this.isEditMode()) {
       return;
     }
 
@@ -1280,6 +1524,23 @@ export class ProductionList implements OnInit {
       return false;
     }
 
+    if (this.clientId() === 6 &&
+      this.form.estimatedPayroll !== null) {
+
+      const payroll = this.form.estimatedPayroll;
+
+      if (!Number.isFinite(payroll) ||
+        payroll < 0 ||
+        !/^\d+(\.\d{1,2})?$/.test(String(payroll))) {
+
+        this.showValidation(
+          'Enter a valid estimated payroll with up to 2 decimal places.'
+        );
+
+        return false;
+      }
+    }
+
     return true;
   }
 
@@ -1345,10 +1606,12 @@ export class ProductionList implements OnInit {
         : null,
 
       bdm: isSpli
-        ? this.toNullableString(this.form.reference)
+        ? this.toNullableString(this.form.bdm)
         : null,
 
-      estimatedPayroll: null
+      estimatedPayroll: isSpli
+        ? this.form.estimatedPayroll
+        : null
     };
   }
 }

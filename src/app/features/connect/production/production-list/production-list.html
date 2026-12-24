@@ -66,14 +66,13 @@
             border-0 bg-[#f3e8ff] px-3 py-2.5 text-left text-sm font-semibold text-[#7c1ac5] 
             cursor-pointer transition-colors duration-200 hover:bg-[#eadcff] sm:px-4 sm:text-[15px] 
             focus-visible:outline-2 focus-visible:outline-[#7c1ac5] 
-            focus-visible:outline-offset-[-2px] [&_i]:text-sm" 
-            (click)="toggleForm()" [attr.aria-expanded]="isFormExpanded()" 
-            aria-controls="production-add-panel">
+            focus-visible:outline-offset-[-2px] [&_i]:text-sm" (click)="toggleForm()"
+            [attr.aria-expanded]="isFormExpanded()" aria-controls="production-add-panel">
 
             <div class="flex items-center gap-2">
                 <i class="pi pi-plus-circle"></i>
                 <span>
-                    {{ isAuditVisible() ? 'Production Details' : 'Production Add' }}
+                    {{ isEditMode() ? 'Production Edit' : isAuditVisible() ? 'Production Details' : 'Production Add' }}
                     - {{ clientName() }}
                 </span>
             </div>
@@ -170,16 +169,41 @@
                             placeholder="Enter Client Name" class="w-full min-h-9 text-sm" />
                     </div>
 
+                    <!-- Reference / BDM / Estimated Payroll -->
+                    @if (clientId() === 6) {
+
+                    <!-- BDM -->
+                    <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+                        <label for="bdm">BDM</label>
+
+                        <p-select inputId="bdm" name="bdm" [options]="bdmOptions" [(ngModel)]="form.bdm"
+                            optionLabel="label" optionValue="value" placeholder="Select BDM" [filter]="true"
+                            [showClear]="true" appendTo="body" class="w-full" />
+                    </div>
+
+                    <!-- Estimated Payroll -->
+                    <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+                        <label for="estimatedPayroll">
+                            Estimated Payroll
+                        </label>
+
+                        <p-inputnumber inputId="estimatedPayroll" name="estimatedPayroll"
+                            [(ngModel)]="form.estimatedPayroll" mode="decimal" locale="en-US" [min]="0"
+                            [minFractionDigits]="2" [maxFractionDigits]="2" [useGrouping]="false" placeholder="0.00"
+                            styleClass="w-full" class="w-full" />
+                    </div>
+
+                    } @else {
+
                     <!-- Reference -->
                     <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-4">
-                        <label for="reference">
-                            {{ clientId() === 6
-                            ? 'BDM - Estimated Payroll'
-                            : 'Reference' }}
-                        </label>
+                        <label for="reference">Reference</label>
+
                         <input pInputText id="reference" name="reference" [(ngModel)]="form.reference"
                             placeholder="Enter Reference" autocomplete="off" class="w-full" />
                     </div>
+
+                    }
 
                     <!-- Production Count -->
                     <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-3 lg:col-span-2">
@@ -212,17 +236,54 @@
                         </textarea>
                     </div>
 
+                    @if (isEditMode()) {
+                    <!-- Start Time -->
+                    <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+                        <label for="editStartTime">
+                            Start Time
+                        </label>
+
+                        <p-datepicker inputId="editStartTime" name="editStartTime" [(ngModel)]="form.startTime"
+                            [timeOnly]="true" [showIcon]="true" [showSeconds]="true" hourFormat="12" iconDisplay="input"
+                            appendTo="body" class="w-full" styleClass="w-full" />
+                    </div>
+
+                    <!-- End Time -->
+                    <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+                        <label for="editEndTime">
+                            End Time
+                        </label>
+
+                        <p-datepicker inputId="editEndTime" name="editEndTime" [(ngModel)]="form.endTime"
+                            [timeOnly]="true" [showIcon]="true" [showSeconds]="true" hourFormat="12" iconDisplay="input"
+                            appendTo="body" class="w-full" styleClass="w-full" />
+                    </div>
+
+                    <!-- Process Time -->
+                    <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+                        <label for="editProcessTime">
+                            Process Time
+                        </label>
+
+                        <input pInputText id="editProcessTime" [value]="processTime()" readonly class="w-full bg-[#f8f7fa] font-semibold
+                            tabular-nums text-slate-500" />
+                    </div>
+
+                    } @else {
                     <!-- Start Time -->
                     <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-3 lg:col-span-2">
                         <label for="startTime">Start Time</label>
                         <input pInputText id="startTime" [value]="(form.startTime | date:'hh:mm:ss a') ?? ''"
-                            placeholder="--:--:-- --" readonly class="w-full bg-[#f8f7fa] text-[#64748b] cursor-default" />
+                            placeholder="--:--:-- --" readonly
+                            class="w-full bg-[#f8f7fa] text-[#64748b] cursor-default" />
                     </div>
 
                     <!-- Process Time -->
                     <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-3 lg:col-span-2">
                         <label for="processTime">Process Time</label>
-                        <input pInputText id="processTime" [value]="processTime()" readonly class="w-full min-h-9 cursor-default font-semibold
+                        <input pInputText id="processTime" [value]="isEditMode()
+                            ? (editProductionDetails()?.processTime ?? '00:00:00')
+                            : processTime()" readonly class="w-full min-h-9 cursor-default font-semibold
                             tabular-nums tracking-[1px]" [ngClass]="{
                             'bg-[#f8f7fa] text-slate-500': !isTimerStarted(),
                             'bg-green-50 text-green-700 border-green-200':
@@ -239,8 +300,10 @@
                             disabled:opacity-40 disabled:cursor-not-allowed
                             focus-visible:outline-2 focus-visible:outline-offset-2" [ngClass]="isPaused()
                             ? 'border-green-700 text-green-700 hover:bg-green-50'
-                            : 'border-[#7c1ac5] text-[#7c1ac5] hover:bg-[#f3e8ff]'" [disabled]="!isTimerStarted()"
-                            (click)="toggleProductionTimer()" [pTooltip]="isPaused() ? 'Resume' : 'Pause'" [attr.aria-label]="isPaused() ? 'Resume' : 'Pause'">
+                            : 'border-[#7c1ac5] text-[#7c1ac5] hover:bg-[#f3e8ff]'"
+                            [disabled]="!isTimerStarted() || isEditMode()" (click)="toggleProductionTimer()"
+                            [pTooltip]="isPaused() ? 'Resume' : 'Pause'"
+                            [attr.aria-label]="isPaused() ? 'Resume' : 'Pause'">
 
                             <i class="text-[17px]" [ngClass]="isPaused() ? 'pi pi-play' : 'pi pi-pause'">
                             </i>
@@ -253,15 +316,16 @@
                         </span>
                         }
                     </div>
-
+                    }
                 </div>
 
-                <!-- Form Actions -->
-                <!-- Production Form Actions -->
-                @if (!isAuditVisible()) {
-                <div class="mt-4 flex flex-wrap items-center justify-end
-                    gap-2 border-t border-[#eee8f5] pt-3">
-                    <p-button type="submit" label="Save" icon="pi pi-save" [loading]="isSaving()" />
+                @if (!isEditMode() && !isAuditVisible()) {
+                <div class="mt-4 flex justify-end border-t
+                border-[#eee8f5] pt-3">
+
+                    <p-button type="submit" label="Save" icon="pi pi-save" [loading]="isSaving()"
+                        [disabled]="isSaving()" />
+
                 </div>
                 }
             </form>
@@ -269,13 +333,14 @@
     </section>
 
     <!-- PRODUCTION AUDIT SECTION               -->
-    @if (isAuditVisible()) {
+    @if (showAuditDetails() || isEditMode()) {
     <section #auditSection class="overflow-hidden rounded-xl border border-[#e9e3f2]
        bg-white shadow-[0_4px_18px_rgba(47,20,90,0.04)] scroll-mt-[85px]">
 
         <!-- Section Header -->
-        <button type="button" class="flex w-full min-h-[42px] items-center justify-between gap-3 border-0 bg-[#f3e8ff] px-3 py-2.5 text-left text-sm font-semibold text-[#7c1ac5] cursor-pointer transition-colors duration-200 hover:bg-[#eadcff] sm:px-4 sm:text-[15px] focus-visible:outline-2 focus-visible:outline-[#7c1ac5] focus-visible:outline-offset-[-2px] [&_i]:text-sm" (click)="toggleAudit()" [attr.aria-expanded]="isAuditExpanded()"
-            aria-controls="production-audit-panel">
+        <button type="button"
+            class="flex w-full min-h-[42px] items-center justify-between gap-3 border-0 bg-[#f3e8ff] px-3 py-2.5 text-left text-sm font-semibold text-[#7c1ac5] cursor-pointer transition-colors duration-200 hover:bg-[#eadcff] sm:px-4 sm:text-[15px] focus-visible:outline-2 focus-visible:outline-[#7c1ac5] focus-visible:outline-offset-[-2px] [&_i]:text-sm"
+            (click)="toggleAudit()" [attr.aria-expanded]="isAuditExpanded()" aria-controls="production-audit-panel">
             <div class="flex items-center gap-2">
                 <i class="pi pi-check-square"></i>
                 <span>
@@ -343,6 +408,40 @@
                             styleClass="w-full" class="w-full" required />
                     </div>
 
+                    @if (isEditMode()) {
+                    <!-- Audit Start Time -->
+                    <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+                        <label for="editAuditStartTime">
+                            Audit Start Time
+                        </label>
+
+                        <p-datepicker inputId="editAuditStartTime" name="editAuditStartTime"
+                            [(ngModel)]="auditForm.startTime" [timeOnly]="true" [showIcon]="true" [showSeconds]="true"
+                            hourFormat="12" iconDisplay="input" appendTo="body" class="w-full" styleClass="w-full" />
+                    </div>
+
+                    <!-- Audit End Time -->
+                    <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+                        <label for="editAuditEndTime">
+                            Audit End Time
+                        </label>
+
+                        <p-datepicker inputId="editAuditEndTime" name="editAuditEndTime" [(ngModel)]="auditForm.endTime"
+                            [timeOnly]="true" [showIcon]="true" [showSeconds]="true" hourFormat="12" iconDisplay="input"
+                            appendTo="body" class="w-full" styleClass="w-full" />
+                    </div>
+
+                    <!-- Audit Process Time -->
+                    <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+                        <label for="editAuditProcessTime">
+                            Audit Process Time
+                        </label>
+
+                        <input pInputText id="editAuditProcessTime" [value]="auditTime()" readonly class="w-full bg-[#f8f7fa] font-semibold
+                   tabular-nums text-slate-500" />
+                    </div>
+
+                    } @else {
                     <!-- Audit Start Time -->
                     <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-4 lg:col-span-2">
                         <label for="auditStartTime">
@@ -357,13 +456,13 @@
                         <label for="auditTime">
                             Audit Time
                         </label>
-                        <input pInputText id="auditTime" [value]="auditTime()" readonly
-                            class="w-full min-h-9 cursor-default font-semibold tabular-nums tracking-[1px]"
-                            [ngClass]="{
+                        <input pInputText id="auditTime" [value]="isEditMode()
+                                ? (editProductionDetails()?.auditTime ?? '00:00:00')
+                                : auditTime()" readonly
+                            class="w-full min-h-9 cursor-default font-semibold tabular-nums tracking-[1px]" [ngClass]="{
                                 'bg-[#f8f7fa] text-slate-500': !isAuditTimerStarted(),
                                 'bg-green-50 text-green-700 border-green-200': isAuditTimerStarted() && !isAuditPaused(),
-                                'bg-amber-50 text-amber-700 border-amber-200': isAuditPaused()
-                            }" />
+                                'bg-amber-50 text-amber-700 border-amber-200': isAuditPaused()}" />
                     </div>
 
                     <!-- Pause / Resume -->
@@ -371,11 +470,10 @@
                         <button type="button" class="inline-flex size-[42px] shrink-0 items-center justify-center rounded-full border bg-white
                             cursor-pointer transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed
                             focus-visible:outline-2 focus-visible:outline-offset-2 [&_i]:text-[17px]"
-                            [disabled]="!isAuditTimerStarted()"
-                            [ngClass]="isAuditPaused()
+                            [disabled]="!isAuditTimerStarted() || isEditMode()" [ngClass]="isAuditPaused()
                                 ? 'border-green-700 text-green-700 hover:bg-green-50 focus-visible:outline-green-700'
-                                : 'border-[#7c1ac5] text-[#7c1ac5] hover:bg-[#f3e8ff] focus-visible:outline-[#7c1ac5]'" (click)="toggleAuditTimer()"
-                            [pTooltip]="isAuditPaused() ? 'Resume Audit' : 'Pause Audit'"
+                                : 'border-[#7c1ac5] text-[#7c1ac5] hover:bg-[#f3e8ff] focus-visible:outline-[#7c1ac5]'"
+                            (click)="toggleAuditTimer()" [pTooltip]="isAuditPaused() ? 'Resume Audit' : 'Pause Audit'"
                             [attr.aria-label]="isAuditPaused() ? 'Resume Audit' : 'Pause Audit'" tooltipPosition="top">
 
                             <i [class]="isAuditPaused()
@@ -391,15 +489,26 @@
                         </span>
                         }
                     </div>
+                    }
                 </div>
 
                 <!-- Audit Actions -->
                 <div class="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-[#eee8f5] pt-3">
+                    @if (isEditMode()) {
+                    <p-button type="button" label="Cancel" icon="pi pi-times" severity="secondary" [outlined]="true"
+                        [disabled]="isSaving() || isAuditSaving()" (onClick)="cancelEdit()" />
+
+                    <p-button type="button" label="Update" icon="pi pi-save" [loading]="isSaving() || isAuditSaving()"
+                        [disabled]="isEditLoading() ||
+                        isSaving() ||
+                        isAuditSaving()" />
+                    } @else {
                     <p-button type="button" label="Cancel" icon="pi pi-times" severity="secondary" [outlined]="true"
                         (onClick)="cancelAudit()" />
 
                     <p-button type="submit" label="Save Audit" icon="pi pi-save" [loading]="isAuditSaving()"
                         [disabled]="isAuditSaving()" />
+                    }
                 </div>
             </form>
         </div>
@@ -411,8 +520,10 @@
            bg-white shadow-[0_4px_18px_rgba(47,20,90,0.04)]">
 
         <!-- Section Header -->
-        <button type="button" class="flex w-full min-h-[42px] items-center justify-between gap-3 border-0 bg-[#f3e8ff] px-3 py-2.5 text-left text-sm font-semibold text-[#7c1ac5] cursor-pointer transition-colors duration-200 hover:bg-[#eadcff] sm:px-4 sm:text-[15px] focus-visible:outline-2 focus-visible:outline-[#7c1ac5] focus-visible:outline-offset-[-2px] [&_i]:text-sm" (click)="isListExpanded.set(!isListExpanded())"
-            [attr.aria-expanded]="isListExpanded()" aria-controls="production-list-panel">
+        <button type="button"
+            class="flex w-full min-h-[42px] items-center justify-between gap-3 border-0 bg-[#f3e8ff] px-3 py-2.5 text-left text-sm font-semibold text-[#7c1ac5] cursor-pointer transition-colors duration-200 hover:bg-[#eadcff] sm:px-4 sm:text-[15px] focus-visible:outline-2 focus-visible:outline-[#7c1ac5] focus-visible:outline-offset-[-2px] [&_i]:text-sm"
+            (click)="isListExpanded.set(!isListExpanded())" [attr.aria-expanded]="isListExpanded()"
+            aria-controls="production-list-panel">
 
             <span class="flex items-center gap-2">
                 <i class="pi pi-list text-sm"></i>
