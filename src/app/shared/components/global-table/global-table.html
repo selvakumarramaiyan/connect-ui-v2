@@ -23,7 +23,7 @@
         @switch (filter.inputType.toLowerCase()) {
         <!-- Dropdown Filter -->
         @case ('dropdown') {
-        <p-select [options]="dropdownOptions() [filter.dropdownFunction ?? '']" optionLabel="label" optionValue="value"
+        <p-select [options]="dropdownOptions()[filter.dropdownFunction ?? '']" optionLabel="label" optionValue="value"
           [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
           [disabled]="isFilterDisabled(filter)" [showClear]="!filter.isRequired"
           [placeholder]="filter.isRequired ? 'Select' : 'All'" appendTo="body" size="small"
