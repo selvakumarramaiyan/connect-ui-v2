@@ -31,7 +31,7 @@ export class RoleTypes {
   private readonly confirmationService = inject(ConfirmationService);
 
   @ViewChild(GlobalTable) grid?: GlobalTable;
-  readonly endpoint = this.roleTypesService.baseUrl;
+  readonly endpoint = this.roleTypesService.baseUrl + '/grid';
 
   isLoading = false;
   roleTypes: RoleTypeResponseDto[] = [];
