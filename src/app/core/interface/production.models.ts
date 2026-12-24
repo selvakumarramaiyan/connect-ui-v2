@@ -132,3 +132,25 @@ export interface ProductionUsersResponse {
   filters: null;
   items: ProductionUserDto[];
 }
+
+export interface ProductionDetailsResponse
+  extends Omit<ProductionGridItem, 'userId' | 'taskType'> {
+
+  userId: number | null;
+  taskType?: string | null;
+
+  prevProdId: number | null;
+
+  // Production Details
+  startTime: string | null;
+  endTime: string | null;
+  processComments: string | null;
+
+  // Audit Details
+  qcStart: string | null;
+  qcEnd: string | null;
+  issueDescription: string | null;
+  auditError: string | null;
+  auditErrorCount: number | null;
+  auditPrevProdId: number | null;
+}

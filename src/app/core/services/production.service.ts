@@ -3,7 +3,7 @@ import { inject, Injectable } from "@angular/core";
 import { environment } from "../../../environments/environment";
 import { Observable } from "rxjs";
 import { ApiResponse } from "../interface/soft-skills-archives.models";
-import { CreateProductionAuditRequest, CreateProductionRequest, ProductionGridResponse, ProductionUsersResponse }
+import { CreateProductionAuditRequest, CreateProductionRequest, ProductionDetailsResponse, ProductionGridResponse, ProductionUsersResponse }
   from "../interface/production.models";
 
 @Injectable({
@@ -42,6 +42,12 @@ export class ProductionService {
 
     return this.http.get<ApiResponse<ProductionUsersResponse>>(
       `${this.baseUrl}/qc-processed-by-users`, { params }
+    );
+  }
+
+  getById(productionId: number): Observable<ApiResponse<ProductionDetailsResponse>> {
+    return this.http.get<ApiResponse<ProductionDetailsResponse>>(
+      `${this.baseUrl}/${productionId}`
     );
   }
 }
