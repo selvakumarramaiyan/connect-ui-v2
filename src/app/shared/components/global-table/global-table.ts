@@ -116,8 +116,7 @@ export type DropdownResolver = (
   styleUrl: './global-table.scss',
 })
 export class GlobalTable<T extends Record<string, any> = Record<string, any>>
-  implements OnInit, OnChanges
-{
+  implements OnInit, OnChanges {
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -191,6 +190,27 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   readonly appliedSearch = signal('');
   readonly filterErrors = signal<Record<string, string>>({});
   readonly isManualSearch = computed(() => this.mainFilters().length > 0);
+
+  // Active checkbox - Bottom toolbar near Reset
+  readonly activeCheckboxFilters = computed(() =>
+    this.checkboxFilters().filter(
+      filter => filter.field.toLowerCase() === 'active'
+    )
+  );
+
+  // Other checkboxes - Top filter section
+  readonly topCheckboxFilters = computed(() =>
+    this.checkboxFilters().filter(
+      filter => filter.field.toLowerCase() !== 'active'
+    )
+  );
+
+  // Control top filter section visibility
+  readonly hasTopFilters = computed(() =>
+    this.mainFilters().length > 0 ||
+    this.topCheckboxFilters().length > 0 ||
+    this.isManualSearch()
+  );
 
   ngOnInit(): void {
     this.sortBy.set(this.defaultSortBy);
