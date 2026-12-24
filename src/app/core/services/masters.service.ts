@@ -16,7 +16,7 @@ export class MastersService {
 
     getGrid(params: HttpParams): Observable<ApiResponse<RoleTypeGridResponse>> {
         return this.http.get<ApiResponse<RoleTypeGridResponse>>(
-            this.baseUrl, { params }
+        `${this.baseUrl}/grid`, { params }
         );
     }
 
