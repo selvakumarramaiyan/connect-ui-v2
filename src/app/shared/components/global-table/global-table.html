@@ -1,112 +1,138 @@
 <div
   class="overflow-hidden rounded-[18px] border border-[#e9e3f2] bg-white p-3 shadow-[0_8px_30px_rgba(47,20,90,0.04)]">
+
   <!-- Table Toolbar -->
-  <div class="flex w-full flex-wrap items-start gap-3 pb-3">
-    <!-- Global Search -->
-    @if (showGlobalSearch()) {
-    <div class="w-full shrink-0 sm:w-[250px]" [class.sm:pt-6]="isManualSearch()">
-      <div class="relative">
-        <i class="pi pi-search absolute top-1/2 left-4 -translate-y-1/2 text-[#9ca3af]"></i>
-        <input type="search" [ngModel]="search()" (ngModelChange)="onSearchChange($event)"
-          [placeholder]="searchPlaceholder" class="h-[36px] w-full rounded-lg
-            border border-[#e5e7eb] bg-[#faf9ff] pr-4 pl-11 text-[14px] text-[#0a102b]
-            focus:border-[#a855f7]" />
-      </div>
-    </div>
-    }
+  <div class="flex w-full flex-col gap-3 pb-3">
+    @if (hasTopFilters()) {
+    <!-- Dynamic Filter Container -->
+    <div class="flex w-full flex-wrap items-start gap-3">
 
-    <!-- Dynamic Filters -->
-    @for (filter of mainFilters(); track filter.field) {
-    <div class="flex w-full min-w-0 flex-col gap-1"
-      [ngClass]="filter.inputType.toLowerCase() === 'date' ? 'sm:w-[210px]' : 'sm:w-[150px]'">
-      <!-- Filter Label -->
-      <label class="flex h-[20px] items-center gap-1 whitespace-nowrap text-[14px] font-medium text-[#596475]">
-        {{ filter.label }}
+      <!-- Dynamic Filters -->
+      @for (filter of mainFilters(); track filter.field) {
+      <div class="flex w-full min-w-0 flex-col gap-1"
+        [ngClass]="filter.inputType.toLowerCase() === 'date' ? 'sm:w-[210px]' : 'sm:w-[150px]'">
+        <!-- Filter Label -->
+        <label class="flex h-[20px] items-center gap-1 whitespace-nowrap text-[14px] font-medium text-[#596475]">
+          {{ filter.label }}
 
-        @if (filter.isRequired) {
-        <span class="text-red-500">*</span>
+          @if (filter.isRequired) {
+          <span class="text-red-500">*</span>
+          }
+        </label>
+
+        @switch (filter.inputType.toLowerCase()) {
+        <!-- Dropdown Filter -->
+        @case ('dropdown') {
+        <p-select [options]="dropdownOptions()[filter.dropdownFunction ?? '']" optionLabel="label" optionValue="value"
+          [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
+          [disabled]="isFilterDisabled(filter)" [showClear]="!filter.isRequired"
+          [placeholder]="filter.isRequired ? 'Select' : 'All'" appendTo="body" size="small"
+          class="h-[36px] w-full !text-[14px]" />
         }
-      </label>
 
-      @switch (filter.inputType.toLowerCase()) {
-      <!-- Dropdown Filter -->
-      @case ('dropdown') {
-      <p-select [options]="dropdownOptions()[filter.dropdownFunction ?? '']" optionLabel="label" optionValue="value"
-        [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
-        [disabled]="isFilterDisabled(filter)" [showClear]="!filter.isRequired"
-        [placeholder]="filter.isRequired ? 'Select' : 'All'" appendTo="body" size="small"
-        class="h-[36px] w-full !text-[14px]" />
-      }
+        <!-- Date Filter -->
+        @case ('date') {
+        <p-datepicker [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
+          [view]="datePickerView(filter)" [dateFormat]="datePickerFormat(filter)" [showClear]="!filter.isRequired"
+          [showIcon]="true" iconDisplay="input" [readonlyInput]="true" appendTo="body" size="small" styleClass="w-full"
+          inputStyleClass="!h-[36px] !text-[14px]" class="w-full" />
+        }
 
-      <!-- Date Filter -->
-      @case ('date') {
-      <p-datepicker [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
-        [view]="datePickerView(filter)" [dateFormat]="datePickerFormat(filter)" [showClear]="!filter.isRequired"
-        [showIcon]="true" iconDisplay="input" [readonlyInput]="true" appendTo="body" size="small" styleClass="w-full"
-        inputStyleClass="!h-[36px] !text-[14px]" class="w-full" />
-      }
+        <!-- Number Filter -->
+        @case ('number') {
+        <input type="number" [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
+          [placeholder]="filter.label"
+          class="h-[36px] w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] px-3 text-[14px] text-[#0a102b] focus:border-[#a855f7]" />
+        }
 
-      <!-- Number Filter -->
-      @case ('number') {
-      <input type="number" [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
-        [placeholder]="filter.label"
-        class="h-[36px] w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] px-3 text-[14px] text-[#0a102b] focus:border-[#a855f7]" />
-      }
+        <!-- Text Filter -->
+        @default {
+        <input type="text" [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
+          [placeholder]="filter.label"
+          class="h-[36px] w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] px-3 text-[14px] text-[#0a102b] focus:border-[#a855f7]" />
+        }
+        }
 
-      <!-- Text Filter -->
-      @default {
-      <input type="text" [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
-        [placeholder]="filter.label"
-        class="h-[36px] w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] px-3 text-[14px] text-[#0a102b] focus:border-[#a855f7]" />
-      }
+        <!-- Filter Validation -->
+        @if (filterErrors()[filter.field]) {
+        <small class="block text-[12px] leading-4 text-red-600">
+          {{ filterErrors()[filter.field] }}
+        </small>
+        }
+      </div>
       }
 
-      @if (filterErrors()[filter.field]) {
-      <small class="block text-[12px] leading-4 text-red-600">
-        {{ filterErrors()[filter.field] }}
-      </small>
+      <!-- Checkbox Filters - Except Active Only -->
+      @for (filter of topCheckboxFilters(); track filter.field) {
+      <div class="flex shrink-0 self-center items-center">
+        <label class="flex h-[36px] cursor-pointer items-center gap-2 whitespace-nowrap text-[14px] text-[#334155]">
+          <input type="checkbox" [ngModel]="filterValues()[filter.field]"
+            (ngModelChange)="onFilterChange(filter, $event)" class="h-4 w-4 cursor-pointer accent-[#7c1ac5]" />
+
+          {{ filter.label }}
+        </label>
+      </div>
       }
+
+      <!-- Search Filter Button -->
+      @if (isManualSearch()) {
+      <div class="ml-auto flex shrink-0 self-center items-center mt-5">
+        <button type="button" (click)="applyFilters()" [disabled]="loading()" title="Search Records"
+          aria-label="Search Records"
+          class="inline-flex h-[36px] shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border-0 bg-[#7c1ac5] px-4 text-[14px] font-medium text-white hover:bg-[#6b21a8] disabled:cursor-not-allowed disabled:opacity-50">
+
+          <i class="pi pi-search"></i>
+          Search
+        </button>
+      </div>
+      }
+
     </div>
     }
 
-    <!-- Right Aligned Toolbar Actions -->
-    <div class="ml-auto flex w-full max-w-full shrink-0 flex-wrap
-         items-center justify-end gap-3 sm:w-auto" [class.sm:pt-6]="isManualSearch()">
-      <!-- Checkbox Filters - Active Only -->
-      @for (filter of checkboxFilters(); track filter.field) {
-      <label class="flex h-[36px] cursor-pointer items-center gap-2
-             whitespace-nowrap text-[14px] text-[#334155]">
-        <input type="checkbox" [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
-          class="h-4 w-4 cursor-pointer accent-[#7c1ac5]" />
+    <!-- Bottom Section: Global Search, Active Only, Reset and Excel -->
+    <div class="flex w-full items-center justify-between gap-3" [class.border-t]="hasTopFilters()"
+      [class.border-[#e9e3f2]]="hasTopFilters()" [class.pt-3]="hasTopFilters()">
 
-        {{ filter.label }}
-      </label>
+      <!-- Left Side: Global Search -->
+      @if (showGlobalSearch()) {
+      <div class="w-full min-w-0 sm:w-[250px]">
+        <div class="relative">
+          <i class="pi pi-search absolute top-1/2 left-4 -translate-y-1/2 text-[#9ca3af]"></i>
+
+          <input type="search" [ngModel]="search()" (ngModelChange)="onSearchChange($event)"
+            [placeholder]="searchPlaceholder"
+            class="h-[36px] w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] pr-4 pl-11 text-[14px] text-[#0a102b] focus:border-[#a855f7]" />
+        </div>
+      </div>
       }
 
-      <!-- Search Filters -->
-      @if (isManualSearch()) {
-      <button type="button" (click)="applyFilters()" [disabled]="loading()" title="Search Records"
-        aria-label="Search Records" class="inline-flex h-[36px] shrink-0 cursor-pointer
-             items-center justify-center gap-2 whitespace-nowrap rounded-lg border-0
-             bg-[#7c1ac5] px-4 text-[14px] font-medium text-white hover:bg-[#6b21a8]
-             disabled:cursor-not-allowed disabled:opacity-50">
-        <i class="pi pi-search"></i> Search
-      </button>
-      }
+      <!-- Right Side: Active Only, Reset and Excel -->
+      <div class="ml-auto flex shrink-0 items-center justify-end gap-3">
 
-      <!-- Reset Filters -->
-      @if (visibleFilters().length) {
-      <button type="button" (click)="resetFilters()" title="Reset Filters" aria-label="Reset Filters"
-        class="inline-flex h-[36px] shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap
-             rounded-lg border border-[#e9e3f2] bg-[#f3e8ff] px-3 text-[14px] text-[#7c1ac5] hover:bg-[#e9d5ff]">
-        <i class="pi pi-refresh"></i>
-        Reset
-      </button>
-      }
+        <!-- Active Only Checkbox -->
+        @for (filter of activeCheckboxFilters(); track filter.field) {
+        <label class="flex h-[36px] cursor-pointer items-center gap-2 whitespace-nowrap text-[14px] text-[#334155]">
+          <input type="checkbox" [ngModel]="filterValues()[filter.field]"
+            (ngModelChange)="onFilterChange(filter, $event)" class="h-4 w-4 cursor-pointer accent-[#7c1ac5]" />
 
-      <!-- Export Excel / Parent Toolbar Actions -->
-      <div class="grid-toolbar-projected flex shrink-0 items-center gap-3">
-        <ng-content select="[gridToolbar]" />
+          {{ filter.label }}
+        </label>
+        }
+
+        <!-- Reset Filters -->
+        @if (visibleFilters().length) {
+        <button type="button" (click)="resetFilters()" title="Reset Filters" aria-label="Reset Filters"
+          class="inline-flex h-[36px] shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#e9e3f2] bg-[#f3e8ff] px-3 text-[14px] text-[#7c1ac5] hover:bg-[#e9d5ff]">
+          <i class="pi pi-refresh"></i>
+          Reset
+        </button>
+        }
+
+        <!-- Export Excel / Parent Toolbar Actions -->
+        <div class="grid-toolbar-projected flex shrink-0 items-center gap-3">
+          <ng-content select="[gridToolbar]" />
+        </div>
       </div>
     </div>
   </div>
