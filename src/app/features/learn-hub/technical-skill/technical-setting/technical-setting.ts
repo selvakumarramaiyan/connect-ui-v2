@@ -409,7 +409,7 @@ export class TechnicalSetting implements OnInit {
 
   // -------------------- MESSAGES --------------------
   private notify(severity: 'success' | 'warn' | 'error', detail: string): void {
-    this.messages.add({ severity, summary: severity === 'success' ? 'Success' : 'Technical Skills', detail, life: 3500 });
+    this.messages.add({ severity, summary: severity === 'success' ? 'Success' : 'Technical Skills', detail, life: 1000 });
   }
 
   private showError(error: HttpErrorResponse): void {
