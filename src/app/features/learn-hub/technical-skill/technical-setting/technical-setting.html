@@ -28,9 +28,7 @@
           <div class="min-w-0 sm:col-span-8">
             <p-select inputId="technicalProcess" formControlName="processId" [options]="processes()"
               optionLabel="training" optionValue="vId" placeholder="Select process" [filter]="true" filterBy="training"
-              [showClear]="true" [loading]="loadingProcesses()"
-              [disabled]="isReadOnly() || (mode() === 'submodule' && isEdit)" appendTo="body" size="small"
-              [fluid]="true" />
+              [showClear]="true" [loading]="loadingProcesses()" appendTo="body" size="small" [fluid]="true" />
             @if (form.controls.processId.touched && form.controls.processId.invalid) {
             <small class="mt-1 block text-[11px] text-red-500">Please select a process.</small>
             }
@@ -47,9 +45,7 @@
           <div class="min-w-0 sm:col-span-8">
             <p-select inputId="technicalModule" formControlName="moduleVId" [options]="processModules()"
               optionLabel="training" optionValue="vId" placeholder="Select module" [filter]="true" filterBy="training"
-              [showClear]="true" [loading]="loadingModules()"
-              [disabled]="isReadOnly() || (mode() === 'submodule' && isEdit) || !form.controls.processId.value"
-              appendTo="body" size="small" [fluid]="true" />
+              [showClear]="true" [loading]="loadingModules()" appendTo="body" size="small" [fluid]="true" />
             @if (form.controls.moduleVId.touched && form.controls.moduleVId.invalid) {
             <small class="mt-1 block text-[11px] text-red-500">Please select a module.</small>
             }
@@ -64,8 +60,8 @@
           <div class="min-w-0 sm:col-span-8">
             <p-select inputId="technicalSubmodule" formControlName="submoduleVId" [options]="submodules()"
               optionLabel="submoduleName" optionValue="vId" placeholder="Select sub menu (optional)" [filter]="true"
-              filterBy="submoduleName" [showClear]="true" [loading]="loadingSubmodules()"
-              [disabled]="isReadOnly() || !form.controls.moduleVId.value" appendTo="body" size="small" [fluid]="true" />
+              filterBy="submoduleName" [showClear]="true" [loading]="loadingSubmodules()" appendTo="body" size="small"
+              [fluid]="true" />
             <small class="mt-1 block text-[11px] text-[#667085]">Select a module first to load its sub menus.</small>
           </div>
         </div>
@@ -88,9 +84,7 @@
         <!-- Course-specific Fields -->
         @if (mode() === 'course') {
         <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-          <label for="technicalVideoId" class="sm:col-span-4">
-            Video ID
-          </label>
+          <label for="technicalVideoId" class="sm:col-span-4">Video ID</label>
           <div class="min-w-0 sm:col-span-8">
             <input pInputText id="technicalVideoId" formControlName="videoId" maxlength="100" [readonly]="isReadOnly()"
               placeholder="Enter video ID (Optional)" class="w-full" />
@@ -110,8 +104,7 @@
         <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
           <label for="technicalFirstVideo" class="sm:col-span-4">First Video</label>
           <div class="flex items-center sm:col-span-8">
-            <p-checkbox inputId="technicalFirstVideo" formControlName="isFirstVideo" [binary]="true"
-              [disabled]="isReadOnly()" />
+            <p-checkbox inputId="technicalFirstVideo" formControlName="isFirstVideo" [binary]="true" />
           </div>
         </div>
         }

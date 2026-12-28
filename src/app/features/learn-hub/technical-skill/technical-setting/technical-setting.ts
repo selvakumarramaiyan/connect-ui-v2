@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -16,7 +16,7 @@ import { TechnicalSettingRow, TechnicalSettingMode, TechnicalProcess, TechnicalM
 import { SessionStateService } from '../../../../core/services/session-state.service';
 import { TechnicalSkillsService } from '../../../../core/services/technical-skills.service';
 import { GlobalTable, GridActionEvent } from '../../../../shared/components/global-table/global-table';
-import { Button, ButtonModule } from "primeng/button";
+import { ButtonModule } from 'primeng/button';
 
 @Component({
   selector: 'app-technical-setting',
@@ -84,11 +84,13 @@ export class TechnicalSetting implements OnInit {
       this.selectedModuleId.set(null);
       this.clearSubmoduleOptions();
       this.loadModules(processId || 0);
+      this.updateControlStates();
     });
     this.form.controls.moduleVId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(moduleId => {
       this.selectedModuleId.set(moduleId);
       this.form.controls.submoduleVId.setValue(null, { emitEvent: false });
       this.loadSubmodules(this.form.controls.processId.value, moduleId || 0);
+      this.updateControlStates();
     });
     this.route.data.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(data => {
       const mode = data['mode'] as TechnicalSettingMode;
@@ -96,6 +98,7 @@ export class TechnicalSetting implements OnInit {
       this.mode.set(mode);
       this.resetForm();
       this.configureValidation();
+      this.updateControlStates();
       this.loadData();
     });
   }
@@ -108,9 +111,30 @@ export class TechnicalSetting implements OnInit {
     const video = this.form.controls.videoId;
     process.setValidators(mode === 'process' ? [] : [Validators.min(1)]);
     module.setValidators(mode === 'submodule' ? [Validators.required, Validators.min(1)] : []);
-    video.setValidators(mode === 'course' ? [Validators.required, Validators.maxLength(100)] : [Validators.maxLength(100)]);
     video.setValidators([Validators.maxLength(100)]);
     for (const control of [process, module, video]) control.updateValueAndValidity({ emitEvent: false });
+  }
+
+  // -------------------- FORM CONTROL STATE --------------------
+  private setControlState(control: AbstractControl, disabled: boolean): void {
+    if (disabled && control.enabled) control.disable({ emitEvent: false });
+    else if (!disabled && control.disabled) control.enable({ emitEvent: false });
+  }
+
+  // -------------------- ENABLE / DISABLE FORM CONTROLS --------------------
+  private updateControlStates(): void {
+    const mode = this.mode();
+    const readOnly = this.isReadOnly();
+    const editing = this.isEdit;
+    const controls = this.form.controls;
+
+    this.setControlState(controls.processId, readOnly || mode === 'process' || (mode === 'submodule' && editing));
+    this.setControlState(controls.moduleVId, readOnly || (mode !== 'submodule' && mode !== 'course') || (mode === 'submodule' && editing) || controls.processId.value <= 0);
+    this.setControlState(controls.submoduleVId, readOnly || mode !== 'course' || !controls.moduleVId.value);
+    this.setControlState(controls.training, readOnly);
+    this.setControlState(controls.videoId, readOnly || mode !== 'course');
+    this.setControlState(controls.description, readOnly || mode !== 'course');
+    this.setControlState(controls.isFirstVideo, readOnly || mode !== 'course' || editing);
   }
 
   // -------------------- DROPDOWN LOADING --------------------
@@ -218,6 +242,7 @@ export class TechnicalSetting implements OnInit {
         }
         this.populateForm(record, mode);
         this.viewing.set(viewOnly);
+        this.updateControlStates();
       },
       error: error => this.showError(error)
     });
@@ -254,6 +279,7 @@ export class TechnicalSetting implements OnInit {
     this.selectedProcessId.set(processId);
     this.selectedModuleId.set(moduleVId);
     this.configureValidation();
+    this.updateControlStates();
     this.loadModules(processId);
     this.loadSubmodules(processId, moduleVId || 0);
     this.form.markAsPristine();
@@ -275,6 +301,8 @@ export class TechnicalSetting implements OnInit {
     this.modules.set([]);
     this.loadingModules.set(false);
     this.viewing.set(false);
+    this.configureValidation();
+    this.updateControlStates();
     this.form.markAsPristine();
     this.form.markAsUntouched();
   }
@@ -330,19 +358,30 @@ export class TechnicalSetting implements OnInit {
     });
   }
 
+  // -------------------- DELETE CONFIRMATION MESSAGES --------------------
+  private getDeleteConfirmationMessage(mode: TechnicalSettingMode): string {
+    switch (mode) {
+      case 'process': return 'Are you sure you want to delete this Process? All related Module, Sub Menu and its related Course will also be deleted automatically.';
+      case 'module': return 'Are you sure you want to delete this Module? All related Sub Menu and its related Course will also be deleted automatically.';
+      case 'submodule': return 'Are you sure you want to delete this Sub Menu? All related Course will also be deleted automatically.';
+      case 'course': return 'Are you sure you want to delete this Course?';
+    }
+  }
+
   // -------------------- DELETE RECORD --------------------
   private confirmDelete(row: TechnicalSettingRow): void {
     if (this.isBusy() || !this.canManage() || row.active === 0) return;
-    const name = 'submoduleName' in row ? row.submoduleName : row.training;
+    const mode = this.mode();
     this.confirmations.confirm({
       header: `Delete ${this.entityName()}`,
-      message: `Are you sure you want to deactivate "${name}"?`,
+      message: this.getDeleteConfirmationMessage(mode),
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Delete',
       rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'connect-dialog-delete',
       rejectButtonStyleClass: 'connect-dialog-cancel',
-      accept: () => this.deleteRecord(row.vId, this.mode())
+      defaultFocus: 'reject',
+      accept: () => this.deleteRecord(row.vId, mode)
     });
   }
 
