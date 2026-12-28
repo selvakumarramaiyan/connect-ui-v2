@@ -1,0 +1,142 @@
+<p-toast position="top-right" [baseZIndex]="10000" />
+<p-confirmDialog [baseZIndex]="10000" styleClass="connect-confirm-dialog" />
+
+<section class="w-full min-w-0 space-y-4">
+  <!-- -------------------- PAGE HEADING -------------------- -->
+  <!-- <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-[22px] text-[#7c1ac5]">{{ title() }}</h1>
+    <p-button (click)="loadData()" [disabled]="isBusy()">
+      <i class="pi pi-refresh"></i> Refresh
+    </p-button>
+  </div> -->
+
+  <!-- -------------------- ADD / EDIT / VIEW FORM -------------------- -->
+  <div class="overflow-hidden rounded-2xl border border-[#e9e3f2] bg-white shadow-sm">
+    <div class="border-b border-[#edf0f5] px-5 py-3">
+      <h2 class="text-[15px] font-semibold text-[#344054]">
+        {{ viewing() ? 'View' : isEdit ? 'Update' : 'Add' }} {{ entityName() }}
+      </h2>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="grid grid-cols-1 gap-x-8 gap-y-4 p-5 xl:grid-cols-2">
+        <!-- Process: Module / Submodule / Course -->
+        @if (mode() !== 'process') {
+        <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+          <label for="technicalProcess" class="sm:col-span-4">Process <span
+              class="text-red-500">*</span></label>
+          <div class="min-w-0 sm:col-span-8">
+            <p-select inputId="technicalProcess" formControlName="processId" [options]="processes()"
+              optionLabel="training" optionValue="vId" placeholder="Select process" [filter]="true" filterBy="training"
+              [showClear]="true" [loading]="loadingProcesses()"
+              [disabled]="isReadOnly() || (mode() === 'submodule' && isEdit)" appendTo="body" size="small"
+              [fluid]="true" />
+            @if (form.controls.processId.touched && form.controls.processId.invalid) {
+            <small class="mt-1 block text-[11px] text-red-500">Please select a process.</small>
+            }
+          </div>
+        </div>
+        }
+
+        <!-- Module: Submodule / Course -->
+        @if (mode() === 'submodule' || mode() === 'course') {
+        <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+          <label for="technicalModule" class="sm:col-span-4">
+            Module @if (mode() === 'submodule') { <span class="text-red-500">*</span> }
+          </label>
+          <div class="min-w-0 sm:col-span-8">
+            <p-select inputId="technicalModule" formControlName="moduleVId" [options]="processModules()"
+              optionLabel="training" optionValue="vId" placeholder="Select module" [filter]="true" filterBy="training"
+              [showClear]="true" [loading]="loadingModules()"
+              [disabled]="isReadOnly() || (mode() === 'submodule' && isEdit) || !form.controls.processId.value"
+              appendTo="body" size="small" [fluid]="true" />
+            @if (form.controls.moduleVId.touched && form.controls.moduleVId.invalid) {
+            <small class="mt-1 block text-[11px] text-red-500">Please select a module.</small>
+            }
+          </div>
+        </div>
+        }
+
+        <!-- Submodule: Optional Course Parent -->
+        @if (mode() === 'course') {
+        <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+          <label for="technicalSubmodule" class="sm:col-span-4">Sub Menu</label>
+          <div class="min-w-0 sm:col-span-8">
+            <p-select inputId="technicalSubmodule" formControlName="submoduleVId" [options]="submodules()"
+              optionLabel="submoduleName" optionValue="vId" placeholder="Select sub menu (optional)" [filter]="true"
+              filterBy="submoduleName" [showClear]="true" [loading]="loadingSubmodules()"
+              [disabled]="isReadOnly() || !form.controls.moduleVId.value" appendTo="body" size="small" [fluid]="true" />
+            <small class="mt-1 block text-[11px] text-[#667085]">Select a module first to load its sub menus.</small>
+          </div>
+        </div>
+        }
+
+        <!-- Training Name -->
+        <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+          <label for="technicalTraining" class="sm:col-span-4">
+            {{ entityName() }} Name <span class="text-red-500">*</span>
+          </label>
+          <div class="min-w-0 sm:col-span-8">
+            <input pInputText id="technicalTraining" formControlName="training" maxlength="100"
+              [readonly]="isReadOnly()" [placeholder]="'Enter ' + entityName() + ' name'" class="w-full" />
+            @if (form.controls.training.touched && form.controls.training.invalid) {
+            <small class="mt-1 block text-[11px] text-red-500">Name is required (maximum 100 characters).</small>
+            }
+          </div>
+        </div>
+
+        <!-- Course-specific Fields -->
+        @if (mode() === 'course') {
+        <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+          <label for="technicalVideoId" class="sm:col-span-4">
+            Video ID
+          </label>
+          <div class="min-w-0 sm:col-span-8">
+            <input pInputText id="technicalVideoId" formControlName="videoId" maxlength="100" [readonly]="isReadOnly()"
+              placeholder="Enter video ID (Optional)" class="w-full" />
+          </div>
+        </div>
+
+        <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+          <label for="technicalDescription" class="sm:col-span-4">Description</label>
+          <div class="min-w-0 sm:col-span-8">
+            <textarea pTextarea id="technicalDescription" formControlName="description" [readonly]="isReadOnly()"
+              rows="3" placeholder="Enter description" class="w-full"></textarea>
+            <small class="mt-1 block text-[11px] text-[#667085]">Required when a submodule is selected.</small>
+          </div>
+        </div>
+
+        @if (!isEdit) {
+        <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+          <label for="technicalFirstVideo" class="sm:col-span-4">First Video</label>
+          <div class="flex items-center sm:col-span-8">
+            <p-checkbox inputId="technicalFirstVideo" formControlName="isFirstVideo" [binary]="true"
+              [disabled]="isReadOnly()" />
+          </div>
+        </div>
+        }
+        }
+      </div>
+
+      <!-- -------------------- FORM ACTIONS -------------------- -->
+      <div class="flex flex-wrap justify-end gap-3 border-t border-[#edf0f5] bg-[#fefcff] px-5 py-3">
+        <p-button (click)="clear()" [disabled]="isBusy()" severity="secondary">
+          <i class="pi pi-times"></i> {{ viewing() ? 'Close' : 'Clear' }}
+        </p-button>
+        @if (!isReadOnly()) {
+        <p-button type="submit" [disabled]="isBusy()">
+          <i [class]="saving() ? 'pi pi-spin pi-spinner' : 'pi pi-save'"></i>
+          {{ saving() ? 'Saving...' : (isEdit ? 'Update ' : 'Save ') + entityName() }}
+        </p-button>
+        }
+      </div>
+    </form>
+  </div>
+
+  <!-- -------------------- GLOBAL GRID -------------------- -->
+  <div class="min-w-0">
+    <app-global-table #technicalGrid [endpoint]="gridEndpoint()" defaultSortBy="VId" defaultSortDirection="desc"
+      [searchPlaceholder]="gridSearchPlaceholder()" [exportFileName]="gridExportFileName()"
+      (actionClick)="onAction($event)" />
+  </div>
+</section>

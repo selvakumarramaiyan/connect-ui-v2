@@ -168,8 +168,8 @@ const PROJECT_DEFINITIONS: ProjectDefinition[] = [
             'Menu Setting',
             [
               page('Add and Update Main Menu'),
-              page('Add and Update Sub Menu'),
               page('Add and Update Modules'),
+              page('Add and Update Sub Menu'),
               page('Add and Update Course Menu'),
             ],
             'pi pi-cog',
