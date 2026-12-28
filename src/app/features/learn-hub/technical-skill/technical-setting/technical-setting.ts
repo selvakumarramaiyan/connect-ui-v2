@@ -17,6 +17,7 @@ import { SessionStateService } from '../../../../core/services/session-state.ser
 import { TechnicalSkillsService } from '../../../../core/services/technical-skills.service';
 import { GlobalTable, GridActionEvent } from '../../../../shared/components/global-table/global-table';
 import { ButtonModule } from 'primeng/button';
+import { showMessage } from '../../../../shared/utils/notification.utils';
 
 @Component({
   selector: 'app-technical-setting',
@@ -148,7 +149,7 @@ export class TechnicalSetting implements OnInit {
     this.loadingProcesses.set(true);
     this.api.getProcesses().pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loadingProcesses.set(false))).subscribe({
       next: response => {
-        if (!response.success) return this.notify('error', response.message);
+        if (!response.success) return showMessage(this.messages, 'error', 'Technical Skills', response.message);
         this.processes.set(response.data || []);
       },
       error: error => this.showError(error)
@@ -167,7 +168,7 @@ export class TechnicalSetting implements OnInit {
       next: response => {
         if (version !== this.moduleRequestVersion) return;
         this.loadingModules.set(false);
-        if (!response.success) return this.notify('error', response.message);
+        if (!response.success) return showMessage(this.messages, 'error', 'Technical Skills', response.message);
         this.modules.set(response.data || []);
       },
       error: error => {
@@ -194,7 +195,7 @@ export class TechnicalSetting implements OnInit {
       next: response => {
         if (version !== this.submoduleRequestVersion) return;
         this.loadingSubmodules.set(false);
-        if (!response.success) return this.notify('error', response.message);
+        if (!response.success) return showMessage(this.messages, 'error', 'Technical Skills', response.message);
         this.submodules.set(response.data?.items || []);
       },
       error: error => {
@@ -213,13 +214,13 @@ export class TechnicalSetting implements OnInit {
     if (action.includes('view')) this.openRecord(row.vId, true);
     else if (action.includes('edit') || action.includes('update')) this.openRecord(row.vId, false);
     else if (action.includes('delete')) this.confirmDelete(row);
-    else this.notify('warn', 'Unsupported grid action.');
+    else showMessage(this.messages, 'warn', 'Technical Skills', 'Unsupported grid action.');
   }
 
   private openRecord(vId: number, viewOnly: boolean): void {
     if (this.isBusy()) return;
     if (!viewOnly && (this.mode() === 'course' || !this.canManage())) {
-      this.notify('warn', 'Editing is not available for this record.');
+      showMessage(this.messages, 'warn', 'Technical Skills', 'Editing is not available for this record.');
       return;
     }
     const mode = this.mode();
@@ -234,10 +235,10 @@ export class TechnicalSetting implements OnInit {
     request$.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loadingRecord.set(false))).subscribe({
       next: response => {
         if (mode !== this.mode()) return;
-        if (!response.success || !response.data) return this.notify('error', response.message || 'Unable to load record.');
+        if (!response.success || !response.data) return showMessage(this.messages, 'error', 'Technical Skills', response.message || 'Unable to load record.');
         const record = response.data;
         if (!viewOnly && record.active === 0) {
-          this.notify('warn', 'Inactive records cannot be edited.');
+          showMessage(this.messages, 'warn', 'Technical Skills', 'Inactive records cannot be edited.');
           return;
         }
         this.populateForm(record, mode);
@@ -315,18 +316,18 @@ export class TechnicalSetting implements OnInit {
     const mode = this.mode();
     const training = value.training.trim();
     if (this.form.invalid || !training) {
-      this.notify('warn', 'Please complete the required fields.');
+      showMessage(this.messages, 'warn', 'Technical Skills', 'Please complete the required fields.');
       return;
     }
-    if (mode !== 'process' && value.processId <= 0) return this.notify('warn', 'Select a process.');
+    if (mode !== 'process' && value.processId <= 0) return showMessage(this.messages, 'warn', 'Technical Skills', 'Select a process.');
     if (mode === 'submodule' && (!value.moduleVId || !this.processModules().some(m => m.vId === value.moduleVId))) {
-      return this.notify('warn', 'Select a valid module for this process.');
+      return showMessage(this.messages, 'warn', 'Technical Skills', 'Select a valid module for this process.');
     }
     if (mode === 'course' && value.submoduleVId && !value.moduleVId) {
-      return this.notify('warn', 'A module is required when selecting a submodule.');
+      return showMessage(this.messages, 'warn', 'Technical Skills', 'A module is required when selecting a submodule.');
     }
     if (mode === 'course' && value.submoduleVId && !value.description.trim()) {
-      return this.notify('warn', 'Description is required for a submodule course.');
+      return showMessage(this.messages, 'warn', 'Technical Skills', 'Description is required for a submodule course.');
     }
     let request$: Observable<TechnicalApiResponse<TechnicalSettingRow>>;
     switch (mode) {
@@ -334,7 +335,7 @@ export class TechnicalSetting implements OnInit {
       case 'module': request$ = this.api.saveModule({ vId: value.vId, processTraining: value.processId, training }); break;
       case 'submodule': request$ = this.api.saveSubmodule({ vId: value.vId, training, processId: value.processId, moduleVId: value.moduleVId! }); break;
       case 'course':
-        if (value.vId > 0) return this.notify('warn', 'Course update API is not available.');
+        if (value.vId > 0) return showMessage(this.messages, 'warn', 'Technical Skills', 'Course update API is not available.');
         request$ = this.api.createCourse({
           training, processId: value.processId,
           ...(value.moduleVId ? { moduleVId: value.moduleVId } : {}),
@@ -349,8 +350,8 @@ export class TechnicalSetting implements OnInit {
     request$.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.saving.set(false))).subscribe({
       next: response => {
         if (mode !== this.mode()) return;
-        if (!response.success) return this.notify('error', response.message || 'Save failed.');
-        this.notify('success', response.message || 'Saved successfully.');
+        if (!response.success) return showMessage(this.messages, 'error', 'Technical Skills', response.message || 'Save failed.');
+        showMessage(this.messages, 'success', 'Success', response.message || 'Saved successfully.');
         this.resetForm();
         this.loadData();
       },
@@ -398,8 +399,8 @@ export class TechnicalSetting implements OnInit {
     request$.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.deleting.set(false))).subscribe({
       next: response => {
         if (mode !== this.mode()) return;
-        if (!response.success) return this.notify('error', response.message || 'Delete failed.');
-        this.notify('success', response.message || 'Deleted successfully.');
+        if (!response.success) return showMessage(this.messages, 'error', 'Technical Skills', response.message || 'Delete failed.');
+        showMessage(this.messages, 'success', 'Success', response.message || 'Deleted successfully.');
         if (this.form.controls.vId.value === vId) this.resetForm();
         this.loadData();
       },
@@ -408,12 +409,8 @@ export class TechnicalSetting implements OnInit {
   }
 
   // -------------------- MESSAGES --------------------
-  private notify(severity: 'success' | 'warn' | 'error', detail: string): void {
-    this.messages.add({ severity, summary: severity === 'success' ? 'Success' : 'Technical Skills', detail, life: 1000 });
-  }
-
   private showError(error: HttpErrorResponse): void {
     const message = error.error?.message;
-    this.notify('error', typeof message === 'string' && message.trim() ? message : 'Unable to communicate with the Technical Skills API.');
+    showMessage(this.messages, 'error', 'Technical Skills', typeof message === 'string' && message.trim() ? message : 'Unable to communicate with the Technical Skills API.');
   }
 }
