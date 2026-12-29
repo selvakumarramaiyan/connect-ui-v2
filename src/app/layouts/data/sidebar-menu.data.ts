@@ -61,6 +61,16 @@ function trainingSettingPage(label: string, action: string): MenuDefinition {
   );
 }
 
+// -------------------- TECHNICAL SKILLS SETTING PAGE --------------------
+function technicalSettingPage(label: string, action: string): MenuDefinition {
+  return page(
+    label,
+    'pi pi-circle',
+    LMS_ADMIN_ROLES,
+    `/app/learn-hub/technical-skills-setting/${action}`
+  );
+}
+
 function slug(value: string): string {
   return value
     .toLowerCase()
@@ -167,14 +177,15 @@ const PROJECT_DEFINITIONS: ProjectDefinition[] = [
           group(
             'Menu Setting',
             [
-              page('Add and Update Main Menu'),
-              page('Add and Update Sub Menu'),
-              page('Add and Update Modules'),
-              page('Add and Update Course Menu'),
+              technicalSettingPage('Add and Update Main Menu', 'add-and-update-main-menu'),
+              technicalSettingPage('Add and Update Modules', 'add-and-update-modules'),
+              technicalSettingPage('Add and Update Sub Menu', 'add-and-update-sub-menu'),
+              technicalSettingPage('Add and Update Course Menu', 'add-and-update-course-menu')
             ],
             'pi pi-cog',
-            LMS_ADMIN_ROLES,
+            LMS_ADMIN_ROLES
           ),
+
           group('Add & View QA', [page('Add Question and Answer'), page('View & Update QA')]),
           group('Assign Module / Course', [
             page('Module Allocation'),
