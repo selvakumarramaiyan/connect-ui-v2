@@ -21,7 +21,6 @@ import {
   Subject,
   catchError,
   debounceTime,
-  distinctUntilChanged,
   finalize,
   of,
   startWith,
@@ -48,6 +47,7 @@ export interface GridColumn {
 
 export interface GridAction {
   fieldName: string;
+  header?: string | null;
   label: string;
   type: 'button' | 'link' | 'badge' | 'format' | string;
   method: string;
@@ -67,9 +67,9 @@ export interface GridActionEvent<T> {
 }
 
 export interface GridPagedResult<T> {
-  columns: GridColumn[];
-  actions: GridAction[];
-  filters: GridFilter[];
+  columns?: GridColumn[] | null;
+  actions?: GridAction[] | null;
+  filters?: GridFilter[] | null;
   items: T[];
 
   // Optional report totals
@@ -133,11 +133,15 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   // Parent supplies functions keyed by the SP's DropdownFunction name
   @Input() dropdownResolvers: Record<string, DropdownResolver> = {};
   @Input() filterDependencies: Record<string, string[]> = {};
+  @Input() gridFilters: readonly GridFilter[] | null = null;
+  @Input() sendIsSearch = false;
+  private readonly searchApplied = signal(false);
   readonly filters = signal<GridFilter[]>([]);
   readonly filterValues = signal<Record<string, unknown>>({});
   readonly dropdownOptions = signal<Record<string, DropdownOption[]>>({});
   readonly additionalParams = input<Record<string, string | number | boolean>>({});
-
+  readonly allowedActionMethods = input<readonly string[] | null>(null);
+  readonly gridActions = input<readonly GridAction[] | null>(null);
   readonly visibleFilters = computed(() =>
     this.filters().filter((f) => f.inputType?.toLowerCase() !== 'hidden'),
   );
@@ -150,9 +154,26 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   @Output() actionClick = new EventEmitter<GridActionEvent<T>>();
   @Output() rowClick = new EventEmitter<T>();
 
-  readonly columns = signal<GridColumn[]>([]);
-  readonly actions = signal<GridAction[]>([]);
+  readonly gridColumns = input<readonly GridColumn[] | null>(null);
+  private readonly apiColumns = signal<GridColumn[]>([]);
+  readonly columns = computed(() => this.gridColumns() ?? this.apiColumns());
+  private readonly apiActions = signal<GridAction[]>([]);
+  readonly actions = computed<readonly GridAction[]>(() =>
+    this.gridActions() ?? this.apiActions()
+  );
   readonly rows = signal<T[]>([]);
+
+  readonly permittedActions = computed(() => {
+    const allowedMethods = this.allowedActionMethods();
+
+    return this.actions().filter(action =>
+      this.isClickableAction(action) &&
+      (
+        allowedMethods === null ||
+        allowedMethods.includes(action.method)
+      )
+    );
+  });
 
   // NEW: Optional report totals
   readonly totals = signal<Record<string, unknown> | null>(null);
@@ -216,10 +237,12 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     this.sortBy.set(this.defaultSortBy);
     this.sortDirection.set(this.defaultSortDirection);
 
+    this.initializeLocalFilters();
+
     this.search$
-      .pipe(debounceTime(400), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        if (this.isManualSearch()) return;
+        if (this.isManualSearch() || this.appliedSearch() === this.search().trim()) return;
         this.appliedSearch.set(this.search().trim());
         this.page.set(1);
         this.reload();
@@ -270,11 +293,13 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
         const data = response.data;
 
-        this.columns.set(data.columns ?? []);
-        this.actions.set(data.actions ?? []);
+        this.apiColumns.set(data.columns ?? []);
+        this.apiActions.set(data.actions ?? []);
         //karthi
-        this.filters.set(data.filters ?? []);
-        this.initFilters(data.filters ?? []);
+        if (this.gridFilters === null) {
+          this.filters.set(data.filters ?? []);
+          this.initFilters(data.filters ?? []);
+        }
         //End
         this.rows.set(data.items ?? []);
 
@@ -293,10 +318,12 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.initialized) return;
 
-    if (changes['endpoint']) {
+    if (changes['endpoint'] || changes['gridFilters'] ||
+      (changes['extraParams'] && this.gridFilters !== null)) {
       this.resetFilterState();
+      this.initializeLocalFilters();
     }
-    if (changes['endpoint'] || changes['extraParams']) {
+    if (changes['endpoint'] || changes['extraParams'] || changes['gridFilters']) {
       this.page.set(1);
       this.reload();
     }
@@ -354,6 +381,10 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     event.preventDefault();
     event.stopPropagation();
 
+    if (!this.actionsForField(action.fieldName, row).includes(action)) {
+      return;
+    }
+
     this.actionClick.emit({
       method: action.method,
       row,
@@ -361,10 +392,8 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   }
 
   visibleActions(row: T): GridAction[] {
-    return this.actions().filter(
-      (action) =>
-        this.isClickableAction(action) &&
-        (!action.hideWhen || this.getValue(row, action.hideWhen.field) !== action.hideWhen.equals),
+    return this.actionColumns().flatMap(column =>
+      this.actionsForField(column.fieldName, row)
     );
   }
 
@@ -401,7 +430,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
         return Number.isNaN(date.getTime())
           ? String(value)
-          : formatDate(date, 'MM-dd-yyyy hh:mm a', 'en-US');
+          : formatDate(date, column.dateFormat || 'MM-dd-yyyy hh:mm a', 'en-US');
       }
 
       case 'boolean':
@@ -497,8 +526,11 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     params = params.set('page', this.page()).set('pageSize', this.pageSize);
 
     // Global Search
-    if (this.search().trim()) {
-      params = params.set('search', this.search().trim());
+    if (this.appliedSearch()) {
+      params = params.set('search', this.appliedSearch());
+    }
+    if (this.sendIsSearch) {
+      params = params.set('isSearch', this.searchApplied());
     }
 
     // Sorting
@@ -684,7 +716,15 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
   // ---------- Filters ----------
 
+  private initializeLocalFilters(): void {
+    if (this.gridFilters === null) return;
+    const filters = [...this.gridFilters];
+    this.filters.set(filters);
+    this.initFilters(filters, false);
+  }
+
   private resetFilterState(): void {
+    this.searchApplied.set(false);
     for (const [name, version] of this.dropdownRequestVersions) {
       this.dropdownRequestVersions.set(name, version + 1);
     }
@@ -759,7 +799,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   // Later responses echo the applied values, so they must not overwrite user input.
   // Seeds each filter once from DefaultValue. If a seeded value would change
   // the request that was already sent, reload once so the data matches the UI.
-  private initFilters(filters: GridFilter[]): void {
+  private initFilters(filters: GridFilter[], reloadIfNeeded = true): void {
     const appliedValues = {
       ...this.appliedFilterValues(),
     };
@@ -814,7 +854,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
       this.loadDropdown(f);
     }
 
-    if (needsReload) {
+    if (needsReload && reloadIfNeeded) {
       queueMicrotask(() => this.reload());
     }
   }
@@ -915,15 +955,20 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
         this.loadDropdown(dependentFilter, true);
       }
     }
+    // Apply checkbox-only filters immediately, including during an in-flight request.
+    if (filter.inputType.toLowerCase() === 'checkbox' && !this.isManualSearch()) {
+      this.applyFilters(true);
+    }
   }
 
-  applyFilters(): void {
-    if (this.loading()) return;
+  applyFilters(allowWhileLoading = false): void {
+    if (this.loading() && !allowWhileLoading) return;
 
     if (!this.validateFilters()) {
       return;
     }
 
+    this.searchApplied.set(this.isManualSearch());
     this.appliedFilterValues.set({
       ...this.filterValues(),
     });
@@ -959,7 +1004,11 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
       }
     }
 
-    this.applyFilters();
+    this.appliedFilterValues.set({ ...defaults });
+    this.appliedSearch.set('');
+    this.searchApplied.set(false);
+    this.page.set(1);
+    this.reload();
   }
 
   datePickerView(f: GridFilter): 'date' | 'month' | 'year' {
@@ -1085,69 +1134,76 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     this.reload();
   }
 
-  //new alters
   // Group clickable actions by fieldName, preserving API order.
-  actionColumns(): GridAction[] {
+  readonly actionColumns = computed(() => {
     const seen = new Set<string>();
 
-    return this.actions().filter((action) => {
-      if (!this.isClickableAction(action)) return false;
+    return this.permittedActions().filter((action) => {
+      const fieldName = action.fieldName;
+      if (!fieldName?.trim() || seen.has(fieldName)) return false;
 
-      const fieldName = action.fieldName?.trim();
-
-      if (!fieldName || seen.has(fieldName)) return false;
+      // Legacy role restrictions determine column visibility, not row flags.
+      const hasAllowedAction = this.groupActionsForField(fieldName).some((group) =>
+        group.every((item) => this.isLegacyRoleAllowed(item)),
+      );
+      if (!hasAllowedAction) return false;
 
       seen.add(fieldName);
       return true;
     });
+  });
+
+  private groupActionsForField(fieldName: string): GridAction[][] {
+
+    const groups = new Map<string, GridAction[]>();
+    const useAngularPermissions = this.allowedActionMethods() !== null;
+    for (const action of this.permittedActions()) {
+      if (action.fieldName !== fieldName) continue;
+
+      const key = useAngularPermissions
+        ? `${action.fieldName}_${action.method}`
+        : `${action.fieldName}_${action.label}`;
+
+      const group = groups.get(key) ?? [];
+      group.push(action);
+      groups.set(key, group);
+    }
+
+    return Array.from(groups.values());
   }
 
   actionsForField(fieldName: string, row: T): GridAction[] {
+    return this.groupActionsForField(fieldName)
+      .filter((group) => group.every((action) => this.isActionVisible(action, row)))
+      .map((group) => group[0]);
+  }
+
+  // Retain existing AllowedRole metadata for legacy grid consumers.
+  private isLegacyRoleAllowed(action: GridAction): boolean {
+    if (action.hideWhen?.field !== 'AllowedRole') return true;
+
     const userRole = localStorage.getItem('connect_user_role');
+    return userRole !== null && String(action.hideWhen.equals)
+      .split(',')
+      .map((role) => role.trim())
+      .includes(userRole);
+  }
 
-    const fieldActions = this.actions().filter(
-      (action) => action.fieldName === fieldName && this.isClickableAction(action),
-    );
+  private isActionVisible(action: GridAction, row: T): boolean {
+    if (!action.hideWhen) return true;
 
-    // Group actions by FieldName + Label
-    const groupedActions = new Map<string, GridAction[]>();
+    const { field, equals } = action.hideWhen;
+    if (field === 'AllowedRole') return this.isLegacyRoleAllowed(action);
 
-    for (const action of fieldActions) {
-      const key = `${action.fieldName}_${action.label}`;
+    const fieldValue = this.getValue(row, field);
 
-      if (!groupedActions.has(key)) {
-        groupedActions.set(key, []);
-      }
-
-      groupedActions.get(key)!.push(action);
+    // Opt-in grids use explicit boolean permissions; missing flags fail closed.
+    if (this.allowedActionMethods() !== null && typeof equals === 'boolean') {
+      return typeof fieldValue === 'boolean' && fieldValue !== equals;
     }
 
-    // Validate all conditions and return one action per group
-    return Array.from(groupedActions.values())
-      .filter((group) => {
-        return group.every((action) => {
-          if (!action.hideWhen) {
-            return true;
-          }
-
-          const { field, equals } = action.hideWhen;
-
-          // Role validation
-          if (field === 'AllowedRole') {
-            const allowedRoles = String(equals)
-              .split(',')
-              .map((role) => role.trim());
-
-            return allowedRoles.includes(String(userRole));
-          }
-
-          // Row-based validation
-          const fieldValue = this.getValue(row, field);
-
-          return String(fieldValue) !== String(equals);
-        });
-      })
-      .map((group) => group[0]);
+    // Preserve existing comparisons for legacy grids.
+    return String(fieldValue) !== String(equals);
   }
 
   // Distinguish clickable actions from presentation metadata.
@@ -1182,14 +1238,39 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     return formatDate(date, action?.dateFormat || 'medium', 'en-US');
   }
 
+  // Resolves the configured action column header independently
+  // of the user's permitted action buttons.
+  actionColumnHeader(fieldName: string): string {
+    const actions = this.actions().filter(
+      action =>
+        action.fieldName === fieldName &&
+        this.isClickableAction(action)
+    );
+
+    const configuredHeader = actions.find(
+      action => !!action.header?.trim()
+    )?.header?.trim();
+
+    if (configuredHeader) {
+      return configuredHeader;
+    }
+
+    // Default heading for common action columns.
+    if (fieldName.toLowerCase() === 'actions') {
+      return 'Actions';
+    }
+
+    // Preserve existing API-driven column headings.
+    return actions[0]?.label || fieldName;
+  }
+
   // Get dynamic column width.
   actionColumnWidth(fieldName: string): string | null {
-    return (
-      this.actions().find(
-        (action) =>
-          action.fieldName === fieldName && this.isClickableAction(action) && !!action.width,
-      )?.width ?? null
-    );
+    return this.permittedActions().find(
+      action =>
+        action.fieldName === fieldName &&
+        !!action.width
+    )?.width ?? null;
   }
 
   // Check whether a field has presentation metadata.
