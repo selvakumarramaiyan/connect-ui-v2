@@ -44,8 +44,9 @@ export class ClientList {
 
   // Add Client
   addClient(): void {
+    this.clientSelection.clear();
     void this.router.navigate([this.clientFormRoute], {
-      queryParams: { mode: 'add' },
+      queryParams: { mode: 'add' }
     });
   }
 
