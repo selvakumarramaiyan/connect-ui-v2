@@ -91,7 +91,7 @@
     }
 
     <!-- Bottom Section: Global Search, Active Only, Reset and Excel -->
-    <div class="flex w-full items-center justify-between gap-3" [class.border-t]="hasTopFilters()"
+    <div class="flex w-full flex-wrap items-center justify-between gap-3" [class.border-t]="hasTopFilters()"
       [class.border-[#e9e3f2]]="hasTopFilters()" [class.pt-3]="hasTopFilters()">
 
       <!-- Left Side: Global Search -->
@@ -108,7 +108,7 @@
       }
 
       <!-- Right Side: Active Only, Reset and Excel -->
-      <div class="ml-auto flex shrink-0 items-center justify-end gap-3">
+      <div class="ml-auto flex max-w-full flex-wrap items-center justify-end gap-3">
 
         <!-- Active Only Checkbox -->
         @for (filter of activeCheckboxFilters(); track filter.field) {
@@ -139,14 +139,12 @@
 
   <!-- API Table -->
   <p-table [value]="rows()" [scrollable]="true" showGridlines [tableStyle]="{ 'min-width': '1200px' }" size="small">
-    <ng-template pTemplate="header" let-row>
+    <ng-template pTemplate="header">
       <tr class="bg-[#faf7ff]">
         @for (actionColumn of actionColumns(); track actionColumn.fieldName) {
-        @if (actionsForField(actionColumn.fieldName, row).length > 0) {
         <th class="!px-2 !py-2" [style.width]="actionColumnWidth(actionColumn.fieldName)">
-          {{ actionColumn.label }}
+          {{ actionColumnHeader(actionColumn.fieldName) }}
         </th>
-        }
         }
         @for (column of columns(); track column.field) {
         <th class="!px-2 !py-2" [style.width]="column.width" [attr.aria-sort]="
@@ -174,7 +172,6 @@
     <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
       <tr class="transition-colors hover:!bg-[#fcfaff]" (click)="rowClick.emit(row)">
         @for (actionColumn of actionColumns(); track actionColumn.fieldName) {
-        @if (actionsForField(actionColumn.fieldName, row).length > 0) {
         <td class="!px-2 !py-1" [style.width]="actionColumnWidth(actionColumn.fieldName)">
           <div class="flex items-center gap-1">
             @for (action of actionsForField(actionColumn.fieldName, row); track $index) {
@@ -207,7 +204,7 @@
             }
           </div>
         </td>
-        }}
+        }
         @for (column of columns(); track column.field) {
         <td class="!px-2 !py-1">
           @if (hasPresentationAction(column.field, 'badge')) {
