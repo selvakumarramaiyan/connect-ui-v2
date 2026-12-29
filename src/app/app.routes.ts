@@ -329,40 +329,48 @@ export const routes: Routes = [
 
       // -------------------- LEARN HUB TECHNICAL SETTINGS --------------------
       {
-        path: 'learn-hub/technical-skills/menu-setting/add-and-update-main-menu',
+        path: 'learn-hub/technical-skills-setting/add-and-update-main-menu',
         data: {
           pageTitle: 'Technical Skills Process',
           allowedRoles: LMS_ADMIN_ROLES,
           mode: 'process'
         },
-        loadComponent: () => import('./features/learn-hub/technical-skill/technical-setting/technical-setting').then(m => m.TechnicalSetting)
+        loadComponent: () =>
+          import('./features/learn-hub/technical-skill/technical-setting/technical-setting')
+            .then(m => m.TechnicalSetting)
       },
       {
-        path: 'learn-hub/technical-skills/menu-setting/add-and-update-sub-menu',
-        data: {
-          pageTitle: 'Technical Skills Sub Menu',
-          allowedRoles: LMS_ADMIN_ROLES,
-          mode: 'submodule'
-        },
-        loadComponent: () => import('./features/learn-hub/technical-skill/technical-setting/technical-setting').then(m => m.TechnicalSetting)
-      },
-      {
-        path: 'learn-hub/technical-skills/menu-setting/add-and-update-modules',
+        path: 'learn-hub/technical-skills-setting/add-and-update-modules',
         data: {
           pageTitle: 'Technical Skills Module',
           allowedRoles: LMS_ADMIN_ROLES,
           mode: 'module'
         },
-        loadComponent: () => import('./features/learn-hub/technical-skill/technical-setting/technical-setting').then(m => m.TechnicalSetting)
+        loadComponent: () =>
+          import('./features/learn-hub/technical-skill/technical-setting/technical-setting')
+            .then(m => m.TechnicalSetting)
       },
       {
-        path: 'learn-hub/technical-skills/menu-setting/add-and-update-course-menu',
+        path: 'learn-hub/technical-skills-setting/add-and-update-sub-menu',
+        data: {
+          pageTitle: 'Technical Skills Sub Menu',
+          allowedRoles: LMS_ADMIN_ROLES,
+          mode: 'submodule'
+        },
+        loadComponent: () =>
+          import('./features/learn-hub/technical-skill/technical-setting/technical-setting')
+            .then(m => m.TechnicalSetting)
+      },
+      {
+        path: 'learn-hub/technical-skills-setting/add-and-update-course-menu',
         data: {
           pageTitle: 'Technical Skills Course',
           allowedRoles: LMS_ADMIN_ROLES,
           mode: 'course'
         },
-        loadComponent: () => import('./features/learn-hub/technical-skill/technical-setting/technical-setting').then(m => m.TechnicalSetting)
+        loadComponent: () =>
+          import('./features/learn-hub/technical-skill/technical-setting/technical-setting')
+            .then(m => m.TechnicalSetting)
       },
 
       // -------------------- CONNECT REPORTS --------------------
