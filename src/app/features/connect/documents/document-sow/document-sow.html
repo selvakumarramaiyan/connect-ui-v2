@@ -36,28 +36,34 @@
         </div>
         @if (billFTE()) {
         <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-            <label for="sowFte" class="sm:col-span-4"> FTE </label>
+            <label for="sowFte" class="sm:col-span-4">
+                FTE <span class="text-red-500">*</span>
+            </label>
             <div class="min-w-0 sm:col-span-8">
                 <input pInputText id="sowFte" type="number" min="0" step="0.01" [ngModel]="fteValue()"
-                    (ngModelChange)="fteValue.set($event)" placeholder="Enter FTE" />
+                    (ngModelChange)="fteValue.set($event)" placeholder="Enter FTE" required />
             </div>
         </div>
         }
         @if (billHourly()) {
         <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-            <label for="sowHourlyRate" class="sm:col-span-4"> Hourly Rate </label>
+            <label for="sowHourlyRate" class="sm:col-span-4">
+                Hourly Rate <span class="text-red-500">*</span>
+            </label>
             <div class="min-w-0 sm:col-span-8">
                 <input pInputText id="sowHourlyRate" type="number" min="0" step="0.01" [ngModel]="hourlyRate()"
-                    (ngModelChange)="hourlyRate.set($event)" placeholder="Enter hourly rate" />
+                    (ngModelChange)="hourlyRate.set($event)" placeholder="Enter hourly rate" required />
             </div>
         </div>
         }
         @if (billFlatFee()) {
         <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-            <label for="sowFlatFee" class="sm:col-span-4"> Flat Fee </label>
+            <label for="sowFlatFee" class="sm:col-span-4">
+                Flat Fee <span class="text-red-500">*</span>
+            </label>
             <div class="min-w-0 sm:col-span-8">
                 <input pInputText id="sowFlatFee" type="number" min="0" step="0.01" [ngModel]="flatFee()"
-                    (ngModelChange)="flatFee.set($event)" placeholder="Enter flat fee" />
+                    (ngModelChange)="flatFee.set($event)" placeholder="Enter flat fee" required />
             </div>
         </div>
         }
