@@ -74,7 +74,8 @@
 
       <!-- Client Info -->
       @case ('demographics') {
-      <app-clientlist-addupdate [clientId]="editingId()" [readOnly]="readOnly()" />
+      <app-clientlist-addupdate [clientId]="editingId()" [readOnly]="readOnly()"
+        (completed)="onClientInfoCompleted()" />
       }
 
       <!-- Production -->
@@ -88,7 +89,8 @@
       @case ('documents') {
       <!-- <app-client-documents [clientId]="editingId()" [clientName]="clientLabel()" [(documents)]="documents"
         [readOnly]="readOnly()" /> -->
-      <app-document-landing [clientId]="editingId()" [clientName]="clientLabel()" [readOnly]="readOnly()" />
+      <app-document-landing [clientId]="editingId()" [clientName]="clientLabel()" [readOnly]="readOnly()"
+        (completed)="onDocumentsCompleted()" />
       }
 
       <!-- Work Force -->

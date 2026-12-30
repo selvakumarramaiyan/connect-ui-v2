@@ -231,6 +231,16 @@ export class Workspace {
     this.activeTab.set(tab);
   }
 
+  // -------------------- CLIENT INFO FINISH --------------------
+  onClientInfoCompleted(): void {
+    this.selectTab('documents');
+  }
+
+  // -------------------- DOCUMENTS FINISH --------------------
+  onDocumentsCompleted(): void {
+    this.selectTab('workforce');
+  }
+
   // Call this when the Client Info form saves a new client
   onClientSaved(id: number, name?: string): void {
     this.createdClientId.set(id);

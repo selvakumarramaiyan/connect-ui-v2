@@ -1,4 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -22,6 +22,7 @@ export class DocumentLanding {
   readonly clientId = input<number>(0);
   readonly clientName = input<string>('');
   readonly readOnly = input<boolean>(false);
+  readonly completed = output<void>();
 
   // Wizard Steps
   readonly steps: { id: DocumentStep; label: string; icon: string }[] = [
@@ -50,6 +51,12 @@ export class DocumentLanding {
   }
 
   finish(): void {
+    if (this.currentStep() !== this.steps.length - 1) return;
+
+    // Reset Documents stepper.
     this.currentStep.set(0);
+
+    // Navigate to Work Force tab in the Workspace.
+    this.completed.emit();
   }
 }
