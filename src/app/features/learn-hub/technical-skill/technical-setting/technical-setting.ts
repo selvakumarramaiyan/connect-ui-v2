@@ -72,6 +72,7 @@ export class TechnicalSetting implements OnInit {
     moduleVId: this.fb.control<number | null>(null),
     submoduleVId: this.fb.control<number | null>(null),
     training: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(100)]),
+    isVideo: this.fb.nonNullable.control(false),
     videoId: this.fb.nonNullable.control('', [Validators.maxLength(100)]),
     description: this.fb.nonNullable.control(''),
     isFirstVideo: this.fb.nonNullable.control(false)
@@ -85,6 +86,14 @@ export class TechnicalSetting implements OnInit {
       this.selectedModuleId.set(null);
       this.clearSubmoduleOptions();
       this.loadModules(processId || 0);
+      this.updateControlStates();
+    });
+    this.form.controls.isVideo.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(isVideo => {
+      if (!isVideo) {
+        this.form.controls.videoId.setValue('', { emitEvent: false });
+        this.form.controls.description.setValue('', { emitEvent: false });
+      }
+      this.configureValidation();
       this.updateControlStates();
     });
     this.form.controls.moduleVId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(moduleId => {
@@ -107,13 +116,23 @@ export class TechnicalSetting implements OnInit {
   // -------------------- FORM RULES --------------------
   private configureValidation(): void {
     const mode = this.mode();
-    const process = this.form.controls.processId;
-    const module = this.form.controls.moduleVId;
-    const video = this.form.controls.videoId;
-    process.setValidators(mode === 'process' ? [] : [Validators.min(1)]);
-    module.setValidators(mode === 'submodule' ? [Validators.required, Validators.min(1)] : []);
-    video.setValidators([Validators.maxLength(100)]);
-    for (const control of [process, module, video]) control.updateValueAndValidity({ emitEvent: false });
+    const controls = this.form.controls;
+    const videoRequired = mode === 'course' && controls.isVideo.value;
+
+    controls.processId.setValidators(mode === 'process' ? [] : [Validators.min(1)]);
+    controls.moduleVId.setValidators(
+      mode === 'submodule' || mode === 'course'
+        ? [Validators.required, Validators.min(1)] : []
+    );
+    controls.submoduleVId.setValidators(mode === 'course'
+      ? [Validators.required, Validators.min(1)] : []);
+    controls.videoId.setValidators(videoRequired
+      ? [Validators.required, Validators.maxLength(100)] : [Validators.maxLength(100)]);
+    controls.description.setValidators(videoRequired ? [Validators.required] : []);
+
+    for (const control of [controls.processId, controls.moduleVId, controls.submoduleVId, controls.videoId, controls.description]) {
+      control.updateValueAndValidity({ emitEvent: false });
+    }
   }
 
   // -------------------- FORM CONTROL STATE --------------------
@@ -133,8 +152,9 @@ export class TechnicalSetting implements OnInit {
     this.setControlState(controls.moduleVId, readOnly || (mode !== 'submodule' && mode !== 'course') || (mode === 'submodule' && editing) || controls.processId.value <= 0);
     this.setControlState(controls.submoduleVId, readOnly || mode !== 'course' || !controls.moduleVId.value);
     this.setControlState(controls.training, readOnly);
-    this.setControlState(controls.videoId, readOnly || mode !== 'course');
-    this.setControlState(controls.description, readOnly || mode !== 'course');
+    this.setControlState(controls.isVideo, readOnly || mode !== 'course');
+    this.setControlState(controls.videoId, readOnly || mode !== 'course' || !controls.isVideo.value);
+    this.setControlState(controls.description, readOnly || mode !== 'course' || !controls.isVideo.value);
     this.setControlState(controls.isFirstVideo, readOnly || mode !== 'course' || editing);
   }
 
@@ -254,6 +274,7 @@ export class TechnicalSetting implements OnInit {
     let moduleVId: number | null = null;
     let submoduleVId: number | null = null;
     let training = '';
+    let isVideo = false;
     let videoId = '';
     let description = '';
     if (mode === 'process') {
@@ -273,10 +294,11 @@ export class TechnicalSetting implements OnInit {
       processId = item.processId;
       moduleVId = item.moduleVId;
       submoduleVId = item.submoduleVId;
-      videoId = item.videoId;
+      videoId = item.videoId || '';
+      isVideo = item.isVideo ?? !!videoId;
       description = item.description || '';
     }
-    this.form.reset({ vId: record.vId, processId, moduleVId, submoduleVId, training, videoId, description, isFirstVideo: false }, { emitEvent: false });
+    this.form.reset({ vId: record.vId, processId, moduleVId, submoduleVId, training, isVideo, videoId, description, isFirstVideo: false }, { emitEvent: false });
     this.selectedProcessId.set(processId);
     this.selectedModuleId.set(moduleVId);
     this.configureValidation();
@@ -296,7 +318,7 @@ export class TechnicalSetting implements OnInit {
   private resetForm(): void {
     ++this.moduleRequestVersion;
     this.clearSubmoduleOptions();
-    this.form.reset({ vId: 0, processId: 0, moduleVId: null, submoduleVId: null, training: '', videoId: '', description: '', isFirstVideo: false }, { emitEvent: false });
+    this.form.reset({ vId: 0, processId: 0, moduleVId: null, submoduleVId: null, training: '', isVideo: false, videoId: '', description: '', isFirstVideo: false }, { emitEvent: false });
     this.selectedProcessId.set(0);
     this.selectedModuleId.set(null);
     this.modules.set([]);
@@ -323,11 +345,14 @@ export class TechnicalSetting implements OnInit {
     if (mode === 'submodule' && (!value.moduleVId || !this.processModules().some(m => m.vId === value.moduleVId))) {
       return showMessage(this.messages, 'warn', 'Technical Skills', 'Select a valid module for this process.');
     }
-    if (mode === 'course' && value.submoduleVId && !value.moduleVId) {
-      return showMessage(this.messages, 'warn', 'Technical Skills', 'A module is required when selecting a submodule.');
+    if (mode === 'course' && !this.processModules().some(m => m.vId === value.moduleVId)) {
+      return showMessage(this.messages, 'warn', 'Technical Skills', 'Select a valid module for this process.');
     }
-    if (mode === 'course' && value.submoduleVId && !value.description.trim()) {
-      return showMessage(this.messages, 'warn', 'Technical Skills', 'Description is required for a submodule course.');
+    if (mode === 'course' && !this.submodules().some(s => s.vId === value.submoduleVId)) {
+      return showMessage(this.messages, 'warn', 'Technical Skills', 'Select a valid Sub Menu for this module.');
+    }
+    if (mode === 'course' && value.isVideo && (!value.videoId.trim() || !value.description.trim())) {
+      return showMessage(this.messages, 'warn', 'Technical Skills', 'Video ID and Description are required for video courses.');
     }
     let request$: Observable<TechnicalApiResponse<TechnicalSettingRow>>;
     switch (mode) {
@@ -338,10 +363,11 @@ export class TechnicalSetting implements OnInit {
         if (value.vId > 0) return showMessage(this.messages, 'warn', 'Technical Skills', 'Course update API is not available.');
         request$ = this.api.createCourse({
           training, processId: value.processId,
-          ...(value.moduleVId ? { moduleVId: value.moduleVId } : {}),
-          ...(value.submoduleVId ? { submoduleVId: value.submoduleVId } : {}),
-          videoId: value.videoId.trim(),
-          ...(value.description.trim() ? { description: value.description.trim() } : {}),
+          moduleVId: value.moduleVId!,
+          submoduleVId: value.submoduleVId!,
+          isVideo: value.isVideo,
+          videoId: value.isVideo ? value.videoId.trim() : '',
+          description: value.isVideo ? value.description.trim() : '',
           isFirstVideo: value.isFirstVideo
         });
         break;
