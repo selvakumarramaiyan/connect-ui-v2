@@ -141,7 +141,7 @@ export class Workspace {
   readonly activeTab = signal<WorkspaceTab>('dashboard');
   readonly documents = signal<ClientDocument[]>([]);
 
-  // Workspace Menu Configuration
+  // -------------------- WORKSPACE MENU CONFIGURATION --------------------
   readonly allMenus: WorkspaceMenu[] = [
     {
       id: 'dashboard',
@@ -156,12 +156,6 @@ export class Workspace {
       description: 'View client information and business details.',
     },
     {
-      id: 'production',
-      label: 'Production',
-      icon: 'pi pi-chart-bar',
-      description: 'Manage production activities and daily tasks.',
-    },
-    {
       id: 'documents',
       label: 'Documents',
       icon: 'pi pi-file',
@@ -172,6 +166,12 @@ export class Workspace {
       label: 'Work Force',
       icon: 'pi pi-users',
       description: 'View assigned employees and workforce details.',
+    },
+    {
+      id: 'production',
+      label: 'Production',
+      icon: 'pi pi-chart-bar',
+      description: 'Manage production activities and daily tasks.',
     },
     {
       id: 'issue-reporting',
