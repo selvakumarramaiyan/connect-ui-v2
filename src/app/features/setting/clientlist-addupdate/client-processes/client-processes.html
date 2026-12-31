@@ -42,10 +42,7 @@
                         Effective Date <span class="text-red-500">*</span>
                     </label>
                     <div class="min-w-0 sm:col-span-8">
-                        <p-datepicker inputId="processEffectiveDate" formControlName="effDate" [showIcon]="true"
-                            appendTo="body" [showTime]="true" hourFormat="12" iconDisplay="input" dateFormat="mm/dd/yy"
-                            [showButtonBar]="true" [readonlyInput]="true" placeholder="Select effective date"
-                            [fluid]="true" />
+                        <app-date-time-picker formControlName="effDate" />
                         @if (getFieldError('process', 'effDate')) {
                         <small class="mt-1 block text-[11px] text-red-500">
                             Effective Date is required.
@@ -69,10 +66,7 @@
                         Termination Date <span class="text-red-500">*</span>
                     </label>
                     <div class="min-w-0 sm:col-span-8">
-                        <p-datepicker inputId="processTerminationDate" formControlName="terminationDate"
-                            [showTime]="true" hourFormat="12" [showIcon]="true" iconDisplay="input"
-                            dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
-                            placeholder="Select termination date" [fluid]="true" />
+                        <app-date-time-picker formControlName="terminationDate" />
                         @if (getFieldError('process', 'terminationDate')) {
                         <small class="mt-1 block text-[11px] text-red-500">
                             Termination Date is required.

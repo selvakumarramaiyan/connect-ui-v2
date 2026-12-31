@@ -18,11 +18,12 @@ import { ButtonModule } from 'primeng/button';
 import { GlobalTable, GridActionEvent } from '../../../../shared/components/global-table/global-table';
 import { ProcessRecord, SubprocessRecord } from '../../../../core/interface/client/client.models';
 import { parseDateTime, formatDateTime } from '../../../../shared/utils/date.utils';
+import { DateTimePicker } from '../../../../shared/components/date-time-picker/date-time-picker';
 
 @Component({
   selector: 'app-client-subprocess',
   standalone: true,
-  imports: [ReactiveFormsModule, InputTextModule, DatePickerModule, SelectModule, ToggleSwitchModule,
+  imports: [ReactiveFormsModule, InputTextModule, DatePickerModule, SelectModule, ToggleSwitchModule, DateTimePicker,
     ToastModule, ConfirmDialogModule, ButtonModule, GlobalTable],
   providers: [MessageService, ConfirmationService],
   templateUrl: './client-subprocess.html'

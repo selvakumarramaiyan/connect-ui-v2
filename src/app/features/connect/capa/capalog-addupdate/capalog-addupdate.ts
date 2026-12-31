@@ -16,11 +16,12 @@ import { SessionStateService } from '../../../../core/services/session-state.ser
 import { CapaDetail, CapaOption, CapaSaveRequest } from '../../../../core/interface/capa.models';
 import { CapaApiService } from '../../../../core/services/capa.service';
 import { formatDateTime, parseDateTime } from '../../../../shared/utils/date.utils';
+import { DateTimePicker } from '../../../../shared/components/date-time-picker/date-time-picker';
 
 @Component({
   selector: 'app-capalog-addupdate',
   standalone: true,
-  imports: [ReactiveFormsModule, SelectModule, InputTextModule, TextareaModule, DatePickerModule, CheckboxModule, ButtonModule, ToastModule],
+  imports: [ReactiveFormsModule, SelectModule, InputTextModule, TextareaModule, DatePickerModule, CheckboxModule, ButtonModule, ToastModule, DateTimePicker],
   providers: [MessageService],
   templateUrl: './capalog-addupdate.html',
   styleUrl: './capalog-addupdate.scss'

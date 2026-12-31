@@ -20,6 +20,7 @@ import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { ButtonModule } from 'primeng/button';
 import { ActivityRecord, ActivityRow, ClientProcess, ClientSubprocess, FrequencyMaster, SubprocessRecord } from '../../../../core/interface/client/client-activities.models';
 import { GlobalTable, GridActionEvent } from '../../../../shared/components/global-table/global-table';
+import { DateTimePicker } from '../../../../shared/components/date-time-picker/date-time-picker';
 
 type Option<T extends string | number> = { label: string; value: T };
 
@@ -27,7 +28,7 @@ type Option<T extends string | number> = { label: string; value: T };
   selector: 'app-client-activities',
   standalone: true,
   imports: [ReactiveFormsModule, TableModule, InputTextModule, SelectModule,
-    DatePickerModule, ToggleSwitchModule, ToastModule, ConfirmDialogModule, ButtonModule,
+    DatePickerModule, ToggleSwitchModule, ToastModule, ConfirmDialogModule, ButtonModule, DateTimePicker,
     GlobalTable],
   providers: [MessageService, ConfirmationService],
   templateUrl: './client-activities.html'

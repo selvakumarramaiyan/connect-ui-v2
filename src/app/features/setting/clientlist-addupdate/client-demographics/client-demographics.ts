@@ -252,7 +252,7 @@ export class ClientDemographics implements OnInit, OnChanges {
             return;
           }
           const data = client.data;
-          const active = data.active === true || data.active === 1;
+          const active = Number(data.status) === 1;
           const clientType = this.resolveClientType(data.typeOfClient);
           this.demographicsForm.patchValue({
             clientName: data.clientName ?? '',
