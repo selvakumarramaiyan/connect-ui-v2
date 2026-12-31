@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, inject, signal, Input } from '@angular/core';
+import { Component, OnInit, ViewChild, inject, signal, Input, output } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
@@ -33,6 +33,7 @@ export class ClientlistAddupdate implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly messages = inject(MessageService);
+  readonly completed = output<void>();
 
   // Child Components
   @ViewChild(ClientDemographics) demographicsComponent?: ClientDemographics;
@@ -251,7 +252,8 @@ export class ClientlistAddupdate implements OnInit {
 
   finish(): void {
     if (this.isSubmitting()) return;
-    void this.router.navigateByUrl('/app/connect/setting/client-management');
+    // Navigate to Documents tab in the Workspace.
+    this.completed.emit();
   }
 
   // Notification Helper
