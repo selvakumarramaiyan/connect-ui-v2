@@ -77,6 +77,7 @@ export interface ClientDetails {
   startDate: string | null;
   endDate: string | null;
   typeOfClient: string | null;
+  status: number | boolean;
   active: number | boolean;
 }
 
