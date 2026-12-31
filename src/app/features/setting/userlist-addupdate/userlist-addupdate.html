@@ -165,9 +165,7 @@
                         Date of Joining
                     </label>
                     <div class="min-w-0 sm:col-span-8">
-                        <p-datepicker inputId="dateOfJoining" formControlName="dateOfJoining" [showIcon]="true" [showTime]="true" hourFormat="12"
-                            appendTo="body" iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true"
-                            [readonlyInput]="true" placeholder="Select date of joining" inputStyleClass="!px-3" />
+                        <app-date-time-picker formControlName="dateOfJoining" />
                     </div>
                 </div>
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">

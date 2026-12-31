@@ -18,6 +18,7 @@ import { ClientAssign } from "../client-assign/client-assign";
 import { ButtonModule } from 'primeng/button';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { formatDateTime, parseDateTime } from '../../../shared/utils/date.utils';
+import { DateTimePicker } from '../../../shared/components/date-time-picker/date-time-picker';
 
 interface DropdownOption {
   label: string;
@@ -35,7 +36,7 @@ interface ApiResponse<T> {
 @Component({
   selector: 'app-userlist-addupdate',
   standalone: true,
-  imports: [ReactiveFormsModule, InputTextModule, SelectModule, DatePickerModule, ToggleSwitchModule, ToastModule, InputMaskModule, ClientAssign, ButtonModule, MultiSelectModule],
+  imports: [ReactiveFormsModule, InputTextModule, SelectModule, DatePickerModule, ToggleSwitchModule, DateTimePicker, ToastModule, InputMaskModule, ClientAssign, ButtonModule, MultiSelectModule],
   providers: [MessageService],
   templateUrl: './userlist-addupdate.html',
   styleUrl: './userlist-addupdate.scss'

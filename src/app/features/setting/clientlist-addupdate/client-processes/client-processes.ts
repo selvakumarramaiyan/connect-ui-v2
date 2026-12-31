@@ -18,11 +18,12 @@ import { GlobalTable, GridActionEvent } from '../../../../shared/components/glob
 import { InputNumberModule } from 'primeng/inputnumber';
 import { ProcessMaster, ProcessOption, ProcessRecord } from '../../../../core/interface/client/client.models';
 import { parseDateTime, formatDateTime } from '../../../../shared/utils/date.utils';
+import { DateTimePicker } from '../../../../shared/components/date-time-picker/date-time-picker';
 
 @Component({
   selector: 'app-client-processes',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePickerModule, SelectModule, ToggleSwitchModule,
+  imports: [ReactiveFormsModule, DatePickerModule, SelectModule, ToggleSwitchModule, DateTimePicker,
     ToastModule, ConfirmDialogModule, InputNumberModule, ButtonModule, GlobalTable],
   providers: [MessageService, ConfirmationService],
   templateUrl: './client-processes.html'

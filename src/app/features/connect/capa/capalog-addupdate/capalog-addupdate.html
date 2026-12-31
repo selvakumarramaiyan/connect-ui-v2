@@ -182,9 +182,7 @@
                             Issue Date <span class="text-red-500">*</span>
                         </label>
                         <div class="min-w-0 sm:col-span-8">
-                            <p-datepicker inputId="issueDate" formControlName="issueDate" [showIcon]="true" [showTime]="true" hourFormat="12"
-                                iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
-                                placeholder="Select issue date" [fluid]="true" appendTo="body" />
+                            <app-date-time-picker formControlName="issueDate" />
                             @if (getFieldError('issueDate')) {
                             <small class="text-[11px] text-red-500">Issue Date is required.</small>
                             }
@@ -384,10 +382,7 @@
                             }
                         </label>
                         <div class="min-w-0 sm:col-span-8">
-                            <p-datepicker inputId="issueCorrectedDate" formControlName="issueCorrectedDate" [showTime]="true" hourFormat="12"
-                                [showIcon]="true" iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true"
-                                [readonlyInput]="true" placeholder="Select corrected date" [fluid]="true"
-                                appendTo="body" />
+                            <app-date-time-picker formControlName="issueCorrectedDate" />
                             <small class="mt-1 block text-[11px] text-[#8590a3]">
                                 Mandatory when closing the CAPA.
                             </small>
